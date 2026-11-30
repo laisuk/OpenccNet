@@ -1,5 +1,6 @@
 {
   "st_characters": {
+    "Count": 4014,
     "Dict": {
       "㐷": "傌",
       "㐹": "㑶",
@@ -4019,10 +4020,10 @@
     "MaxLength": 2,
     "MinLength": 1,
     "LengthMask": 3,
-    "LongLengths": null,
-    "Count": 4014
+    "LongLengths": null
   },
   "st_phrases": {
+    "Count": 51280,
     "Dict": {
       "㓦划": "㓦劃",
       "一下里面": "一下裡面",
@@ -58914,10 +58915,10 @@
       "稿": 2,
       "赝": 2,
       "悉": 2
-    },
-    "Count": 51280
+    }
   },
   "ts_characters": {
+    "Count": 4168,
     "Dict": {
       "㑮": "𫝈",
       "㑯": "㑔",
@@ -63091,10 +63092,10 @@
     "MaxLength": 2,
     "MinLength": 1,
     "LengthMask": 3,
-    "LongLengths": null,
-    "Count": 4168
+    "LongLengths": null
   },
   "ts_phrases": {
+    "Count": 544,
     "Dict": {
       "一坏": "一坯",
       "一目瞭然": "一目了然",
@@ -63883,10 +63884,10 @@
       "撰": 2,
       "積": 8,
       "彰": 8
-    },
-    "Count": 544
+    }
   },
   "tw_phrases": {
+    "Count": 1196,
     "Dict": {
       "B超": "超音波",
       "HTTPS站點": "HTTPS網站",
@@ -65578,10 +65579,10 @@
       "默": 6,
       "點": 10,
       "鼠": 2
-    },
-    "Count": 1196
+    }
   },
   "tw_phrases_rev": {
+    "Count": 1112,
     "Dict": {
       "A型肝炎": "甲型肝炎",
       "A肝": "甲肝",
@@ -67188,10 +67189,10 @@
       "麻": 24,
       "黃": 4,
       "點": 14
-    },
-    "Count": 1112
+    }
   },
   "tw_variants": {
+    "Count": 65,
     "Dict": {
       "僞": "偽",
       "啓": "啟",
@@ -67262,10 +67263,10 @@
     "MaxLength": 1,
     "MinLength": 1,
     "LengthMask": 1,
-    "LongLengths": null,
-    "Count": 65
+    "LongLengths": null
   },
   "tw_variants_phrases": {
+    "Count": 20,
     "Dict": {
       "刺棱": "刺棱",
       "喫茶小舖": "喫茶小舖",
@@ -67309,10 +67310,10 @@
       "黃": 4,
       "爛": 4,
       "甚": 2
-    },
-    "Count": 20
+    }
   },
   "tw_variants_rev": {
+    "Count": 43,
     "Dict": {
       "偽": "偽",
       "啟": "啟",
@@ -67361,10 +67362,10 @@
     "MaxLength": 1,
     "MinLength": 1,
     "LengthMask": 1,
-    "LongLengths": null,
-    "Count": 43
+    "LongLengths": null
   },
   "tw_variants_rev_phrases": {
+    "Count": 1130,
     "Dict": {
       "一口吃個": "一口吃個",
       "一口吃成": "一口吃成",
@@ -68978,10 +68979,10 @@
       "點": 2,
       "鼻": 14,
       "齧": 8
-    },
-    "Count": 1130
+    }
   },
   "hk_phrases": {
+    "Count": 83,
     "Dict": {
       "丹尼·博伊爾": "丹尼·波爾",
       "亞歷杭德羅·岡薩雷斯·伊納裏圖": "艾力謝路·高沙里斯·依拿力圖",
@@ -69131,10 +69132,10 @@
       "隱": 4,
       "馬": 76,
       "鼠": 2
-    },
-    "Count": 83
+    }
   },
   "hk_phrases_rev": {
+    "Count": 80,
     "Dict": {
       "丹尼·波爾": "丹尼·博伊爾",
       "伊利諾": "伊利諾伊",
@@ -69275,10 +69276,10 @@
       "辛": 8,
       "馬": 76,
       "高": 8
-    },
-    "Count": 80
+    }
   },
   "hk_variants": {
+    "Count": 79,
     "Dict": {
       "僞": "偽",
       "兌": "兑",
@@ -69363,10 +69364,10 @@
     "MaxLength": 1,
     "MinLength": 1,
     "LengthMask": 1,
-    "LongLengths": null,
-    "Count": 79
+    "LongLengths": null
   },
   "hk_variants_phrases": {
+    "Count": 273,
     "Dict": {
       "一幻拉麪": "一幻拉麵",
       "一粥麪": "一粥麵",
@@ -69777,10 +69778,10 @@
       "黃": 6,
       "鼇": 6,
       "什": 2
-    },
-    "Count": 273
+    }
   },
   "hk_variants_rev": {
+    "Count": 78,
     "Dict": {
       "偽": "僞",
       "兑": "兌",
@@ -69864,10 +69865,10 @@
     "MaxLength": 1,
     "MinLength": 1,
     "LengthMask": 1,
-    "LongLengths": null,
-    "Count": 78
+    "LongLengths": null
   },
   "hk_variants_rev_phrases": {
+    "Count": 1081,
     "Dict": {
       "一口吃個": "一口吃個",
       "一口吃成": "一口吃成",
@@ -71399,10 +71400,10 @@
       "傳": 8,
       "甚": 2,
       "秘": 2
-    },
-    "Count": 1081
+    }
   },
   "jps_characters": {
+    "Count": 403,
     "Dict": {
       "䀋": "䀋",
       "万": "萬",
@@ -71811,10 +71812,10 @@
     "MaxLength": 1,
     "MinLength": 1,
     "LengthMask": 1,
-    "LongLengths": null,
-    "Count": 403
+    "LongLengths": null
   },
   "jps_characters_rev": {
+    "Count": 460,
     "Dict": {
       "乘": "乗",
       "亂": "乱",
@@ -72280,10 +72281,10 @@
     "MaxLength": 1,
     "MinLength": 1,
     "LengthMask": 1,
-    "LongLengths": null,
-    "Count": 460
+    "LongLengths": null
   },
   "jps_phrases": {
+    "Count": 235,
     "Dict": {
       "一獲千金": "一攫千金",
       "丁寧": "叮嚀",
@@ -72693,10 +72694,10 @@
       "骨": 2,
       "高": 2,
       "鳥": 2
-    },
-    "Count": 235
+    }
   },
   "seal_characters": {
+    "Count": 11328,
     "Dict": {
       "𽀀": "一",
       "𽀁": "弌",
@@ -84030,10 +84031,10 @@
     "MaxLength": 2,
     "MinLength": 2,
     "LengthMask": 2,
-    "LongLengths": null,
-    "Count": 11328
+    "LongLengths": null
   },
   "seal_characters_rev": {
+    "Count": 11231,
     "Dict": {
       "一": "𽀀",
       "弌": "𽀁",
@@ -95270,10 +95271,10 @@
     "MaxLength": 2,
     "MinLength": 1,
     "LengthMask": 3,
-    "LongLengths": null,
-    "Count": 11231
+    "LongLengths": null
   },
   "seal_variants": {
+    "Count": 1080,
     "Dict": {
       "㩜": "擥",
       "㺜": "𤣜",
@@ -96359,10 +96360,10 @@
     "MaxLength": 2,
     "MinLength": 1,
     "LengthMask": 3,
-    "LongLengths": null,
-    "Count": 1080
+    "LongLengths": null
   },
   "seal_variants_rev": {
+    "Count": 1002,
     "Dict": {
       "擥": "攬",
       "𤣜": "㺜",
@@ -97370,10 +97371,10 @@
     "MaxLength": 2,
     "MinLength": 1,
     "LengthMask": 3,
-    "LongLengths": null,
-    "Count": 1002
+    "LongLengths": null
   },
   "st_punctuations": {
+    "Count": 4,
     "Dict": {
       "“": "「",
       "”": "」",
@@ -97383,10 +97384,10 @@
     "MaxLength": 1,
     "MinLength": 1,
     "LengthMask": 1,
-    "LongLengths": null,
-    "Count": 4
+    "LongLengths": null
   },
   "ts_punctuations": {
+    "Count": 4,
     "Dict": {
       "「": "“",
       "」": "”",
@@ -97396,7 +97397,6 @@
     "MaxLength": 1,
     "MinLength": 1,
     "LengthMask": 1,
-    "LongLengths": null,
-    "Count": 4
+    "LongLengths": null
   }
 }

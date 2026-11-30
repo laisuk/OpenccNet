@@ -148,6 +148,9 @@ namespace OpenccNetLib
         /// Gets the number of entries in the dictionary.
         /// </summary>
         public int Count => Dict.Count;
+
+        // Read contract state: positive before Dict, negative once Dict has been read.
+        internal int JsonDictionaryCapacityHint;
     }
 
     /// <summary>
@@ -338,9 +341,13 @@ namespace OpenccNetLib
                 {
                     if (typeInfo.Type != typeof(DictWithMaxLength)) return;
                     foreach (var property in typeInfo.Properties)
+                    {
+                        if (property.Name == nameof(DictWithMaxLength.Count))
+                            property.Order = -1;
                         if (property.Name == nameof(DictWithMaxLength.StarterLenMask))
                             property.ShouldSerialize = (value, _) =>
                                 !((DictWithMaxLength)value).CanOmitStoredStarterLenMask;
+                    }
                 })
             };
             options.MakeReadOnly();
@@ -427,7 +434,7 @@ namespace OpenccNetLib
 
             using (stream)
             {
-                return DeserializeZstd(stream);
+                return DeserializeZstd(stream, DictionaryJsonContext.BuiltInReadTypeInfo);
             }
         }
 
@@ -506,7 +513,11 @@ namespace OpenccNetLib
         /// <exception cref="ArgumentNullException">
         /// <paramref name="compressedStream"/> is <see langword="null"/>.
         /// </exception>
-        internal static DictionaryMaxlength DeserializeZstd(Stream compressedStream)
+        internal static DictionaryMaxlength DeserializeZstd(Stream compressedStream) =>
+            DeserializeZstd(compressedStream, DictionaryJsonContext.StorageReadTypeInfo);
+
+        private static DictionaryMaxlength DeserializeZstd(
+            Stream compressedStream, JsonTypeInfo<DictionaryMaxlength> jsonTypeInfo)
         {
             if (compressedStream == null)
                 throw new ArgumentNullException(nameof(compressedStream));
@@ -515,7 +526,7 @@ namespace OpenccNetLib
             var instance =
                 JsonSerializer.Deserialize(
                     decompressionStream,
-                    DictionaryJsonContext.Default.DictionaryMaxlength);
+                    jsonTypeInfo);
 
             return EnsureDerivedMetadata(instance);
         }
@@ -578,7 +589,7 @@ namespace OpenccNetLib
             var instance =
                 JsonSerializer.Deserialize(
                     stream,
-                    DictionaryJsonContext.Default.DictionaryMaxlength);
+                    DictionaryJsonContext.StorageReadTypeInfo);
 
             return EnsureDerivedMetadata(instance);
         }
@@ -721,7 +732,7 @@ namespace OpenccNetLib
         {
             var instance = JsonSerializer.Deserialize(
                 json,
-                DictionaryJsonContext.Default.DictionaryMaxlength);
+                DictionaryJsonContext.StorageReadTypeInfo);
 
             return EnsureDerivedMetadata(instance);
         }

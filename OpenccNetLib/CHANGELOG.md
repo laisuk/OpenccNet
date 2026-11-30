@@ -46,9 +46,16 @@ This project adheres to [Semantic Versioning](https://semver.org/).
   old artifacts; older readers are not guaranteed to accept slim artifacts.
 - Regenerated the built-in dictionary artifacts; see [persistence validation](data/PERSISTENCE_VALIDATION.md)
   for sizes, UTF-16 policy caveats, and validation results.
+- Write each dictionary slot's existing `Count` before `Dict` in JSON and Zstd JSON. During streaming reads,
+  the source-generated serializer uses a bounded early count to pre-size the dictionary. Legacy files with
+  a late or missing count still load with normal growth. Regenerated the bundled JSON and Zstd dictionaries
+  with the new order while preserving the JSON schema, Zstd level 19, and frame content size.
 
 ### Performance
 
+- On .NET 9 x64, pre-sizing eliminated all 13 `st_phrases` resizes during the embedded dictionary load,
+  reducing managed allocations from 16.28 MiB to 11.75 MiB and retained managed memory from 11.36 MiB
+  to 10.22 MiB. Median cold initialization increased from 145.86 ms to 150.42 ms in the same benchmark.
 - Optimized font placeholder restoration during Office and EPUB document conversion.
 - Replaced repeated whole-document string replacements with a single-pass restoration algorithm, avoiding quadratic
   performance degradation when processing documents containing numerous font declarations.
