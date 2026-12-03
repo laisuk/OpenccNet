@@ -1,10 +1,3 @@
-# Open Chinese Convert (OpenCC) Dictionary
-# File: HKPhrases.txt
-# Format: key	value(s) (values separated by spaces)
-# License: Apache-2.0 (see LICENSE)
-# Source: https://github.com/ByVoid/OpenCC
-# Used in configs: s2hkp.json (via HKPhrases.ocd2)
-
 丹尼·博伊爾	丹尼·波爾
 亞歷杭德羅·岡薩雷斯·伊納裏圖	艾力謝路·高沙里斯·依拿力圖
 伊利亞·卡贊	伊力·卡山

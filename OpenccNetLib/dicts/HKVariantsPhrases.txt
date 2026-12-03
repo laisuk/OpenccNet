@@ -1,18 +1,3 @@
-# Open Chinese Convert (OpenCC) Dictionary
-# File: HKVariantsPhrases.txt
-# Format: key	value(s) (values separated by spaces)
-# License: Apache-2.0 (see LICENSE)
-# Source: https://github.com/ByVoid/OpenCC
-# Used in configs: s2hk.json, t2hk.json
-#
-# Notes:
-# - This file contains phrase-level exceptions for forward Hong Kong variant
-#   conversion. When a phrase here is matched, that span is converted by this
-#   entry and is not affected by the character-level HKVariants.txt mappings.
-# - It is related to HKVariantsRevPhrases.txt, but the two files are not
-#   required to be exact reverse mappings. Each file should cover the phrase
-#   exceptions needed by its own conversion direction.
-
 一幻拉麪	一幻拉麵
 一粥麪	一粥麵
 三田製麪所	三田製麵所
@@ -150,6 +135,7 @@
 梅豔芳	梅艷芳
 榮華台	榮華臺
 榮華臺	榮華臺
+榴彈炮	榴彈砲
 樂景台	樂景臺
 樂景臺	樂景臺
 樂羣街	樂群街
@@ -172,6 +158,7 @@
 澳美斯牀褥	澳美斯床褥
 炮台山循道衛理中學	炮台山循道衛理中學
 炮台山循道衞理中學	炮台山循道衛理中學
+炮彈	砲彈
 無線新聞	無綫新聞
 無線新聞台	無綫新聞台
 爐峯峽	爐峰峽
@@ -239,6 +226,7 @@
 謝詠欣	謝咏欣
 豔馬道	艷馬道
 迪士尼線	迪士尼綫
+迫擊炮	迫擊砲
 郭偉強	郭偉强
 郭柏妍	郭柏姸
 鄧梓峯	鄧梓峰
