@@ -68,8 +68,11 @@ internal static class ConvertCommand
 
         var outputEncodingOption = new Option<string>("--out-enc")
         {
+            HelpName = "encoding",
             DefaultValueFactory = _ => "UTF-8",
-            Description = "Encoding for output: UTF-8|UNICODE|GBK|GB2312|BIG5|Shift-JIS"
+            Description = "Output text encoding.\n" +
+                          "Supported: utf8, utf16, utf16le, utf16be, utf32,\n" +
+                          "gbk, gb18030, big5, shift-jis, and other .NET encodings."
         };
 
         var deTofuOption = new Option<string?>("--detofu")

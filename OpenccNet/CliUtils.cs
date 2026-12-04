@@ -304,23 +304,59 @@ internal static class CliUtils
         {
             return name switch
             {
-                "utf8" => new UTF8Encoding(
+                // UTF-8 (without BOM)
+                "utf8" or "cp65001" or "65001" => new UTF8Encoding(
                     encoderShouldEmitUTF8Identifier: false),
 
-                "utf16" or "utf16le" or "unicode" => new UnicodeEncoding(
+                // UTF-16 LE (with BOM)
+                "utf16" or "utf16le" or "unicode" or "ucs2" or "ucs2le"
+                    or "cp1200" or "1200" => new UnicodeEncoding(
+                        bigEndian: false,
+                        byteOrderMark: true),
+
+                // UTF-16 BE (with BOM)
+                "utf16be" or "unicodefffe" or "ucs2be"
+                    or "cp1201" or "1201" => new UnicodeEncoding(
+                        bigEndian: true,
+                        byteOrderMark: true),
+
+                // UTF-32 LE (with BOM)
+                "utf32" or "utf32le" or "cp12000" or "12000" => new UTF32Encoding(
                     bigEndian: false,
                     byteOrderMark: true),
 
-                "utf16be" => new UnicodeEncoding(
+                // UTF-32 BE (with BOM)
+                "utf32be" or "cp12001" or "12001" => new UTF32Encoding(
                     bigEndian: true,
                     byteOrderMark: true),
 
-                "utf32" => new UTF32Encoding(
-                    bigEndian: false,
-                    byteOrderMark: true),
+                // Simplified Chinese (Microsoft GBK)
+                "gbk" or "gb2312" or "cp936" or "windows936" or "ms936"
+                    or "936" => Encoding.GetEncoding(936),
 
-                "shiftjis" or "sjis" => Encoding.GetEncoding(932),
+                // Simplified Chinese (GB18030)
+                "gb18030" or "cp54936" or "54936" => Encoding.GetEncoding(54936),
 
+                // Traditional Chinese (Microsoft Big5)
+                "big5" or "cp950" or "windows950" or "ms950"
+                    or "950" => Encoding.GetEncoding(950),
+
+                // Japanese (Microsoft extended Shift-JIS)
+                "shiftjis" or "sjis" or "cp932" or "windows932" or "windows31j"
+                    or "ms932" or "mskanji" or "932" => Encoding.GetEncoding(932),
+
+                // Korean (Microsoft Unified Hangul Code)
+                "uhc" or "cp949" or "windows949" or "ms949"
+                    or "949" => Encoding.GetEncoding(949),
+
+                // ASCII
+                "ascii" or "usascii" or "cp20127" or "20127" => Encoding.ASCII,
+
+                // Other numeric .NET code pages
+                _ when int.TryParse(name, out var codePage)
+                    => Encoding.GetEncoding(codePage),
+
+                // Other .NET-supported encoding names
                 _ => Encoding.GetEncoding(originalName)
             };
         }
