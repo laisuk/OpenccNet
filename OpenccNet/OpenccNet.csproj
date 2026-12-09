@@ -45,7 +45,7 @@
 
     <ItemGroup>
         <PackageReference Include="PdfPig" Version="0.1.16"/>
-        <PackageReference Include="System.CommandLine" Version="3.0.0" />
+        <PackageReference Include="System.CommandLine" Version="3.0.1" />
     </ItemGroup>
 
     <ItemGroup>
