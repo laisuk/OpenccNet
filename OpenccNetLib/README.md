@@ -623,7 +623,8 @@ extension block. DeTofu is non-destructive: it never replaces unknown characters
 ### Error Handling
 
 Use `Opencc.TryParseConfig` to validate a string configuration before applying it. An invalid configuration
-supplied to a constructor or assigned to a mutable converter selects `s2t` and records a diagnostic.
+assigned to a mutable converter selects `s2t` and records a diagnostic. Both constructors fall back to `s2t`
+for invalid configurations. The string constructor records a diagnostic for invalid names.
 `Convert` returns an empty string for null or empty input and records a diagnostic. If conversion throws,
 `Convert` records and returns the error message. A successful configuration assignment clears the diagnostic.
 Successful conversions can leave an earlier diagnostic in place. Read the recorded message with
@@ -712,14 +713,13 @@ without allocating a private cache. Supplying either customization creates an is
 active global provider; later global-provider changes do not affect that instance. Frozen instances also reject later
 changes to `Config` and `IsPreserveIds`.
 
-The isolated dictionary snapshot belongs to the instance rather than to one configuration. Calling `SetConfig(...)` or
-assigning `Config` on the custom instance continues to use the same snapshot. Multiple custom instances can therefore
-use different mappings safely and independently.
+A non-empty specification sequence is applied once to a deep copy of the selected base. An isolated cache with a
+null or empty sequence uses the selected base by reference. Treat dictionaries used by reference as read-only.
+Changing the configuration on a mutable instance continues to use its selected dictionary.
 
-`WithCustomDictionary(...)` is a convenience method that returns a new `Opencc` with the source instance's current
-configuration and `IsPreserveIds` value; it does not mutate the source. The supplied specs are the new instance's
-complete custom spec set. They are not layered on top of any custom specs attached to the source instance. As with the
-constructor, the base is a snapshot of the currently active global provider at the time the new instance is created.
+`WithCustomDictionary(...)` creates a new mutable converter with the source instance's configuration and IDS setting.
+It selects the currently active global dictionary as its base and applies the supplied specifications as the complete
+customization for the new instance.
 
 Constructor-based customization can use in-memory pairs directly:
 
@@ -1878,8 +1878,9 @@ artifacts, test fixtures, and tooling. Most applications can use the built-in di
 Loads `OpenCC` text dictionary files, optionally replacing slots with `overrides` or extending slots with `appends`.
 
 - `static DictionaryMaxlength WithCustomDicts(DictionaryMaxlength dict, IEnumerable<CustomDictSpec> specs)`
-  Applies post-load customization to an already loaded dictionary. Each spec targets one `DictSlot`, reads optional
+  Modifies and returns the supplied dictionary in place. Each spec targets one `DictSlot`, reads optional
   `Paths` and/or `Pairs`, and applies them with `CustomDictMode.Append` or `CustomDictMode.Override`.
+  Null elements are skipped. A null or empty sequence only runs derived-metadata restoration.
 
 - `static DictionaryMaxlength FromJson(string relativePath = "dicts/dictionary_maxlength.json")`
   Loads and normalizes a JSON dictionary payload.
@@ -1889,6 +1890,11 @@ Loads `OpenCC` text dictionary files, optionally replacing slots with `overrides
 
 - `static DictionaryMaxlength FromCbor(string relativePath = "dicts/dictionary_maxlength.cbor")`
   Loads and normalizes a CBOR dictionary payload.
+
+The embedded Zstandard loader, `FromZstd`, and `FromJson` read JSON from streams and materialize complete
+dictionaries in memory. A valid, bounded `Count` before `Dict` can pre-size a slot and reduce allocation and
+resizing. A late, missing, or unusable hint leaves the slot to grow normally. Pre-sizing does not guarantee
+faster initialization.
 
 ##### `DictionaryLib` serialization APIs
 

@@ -27,8 +27,9 @@ namespace OpenccNetLib
     /// <c>&lt;slot&gt;:&lt;append|override&gt;:&lt;path&gt;</c> tokens and
     /// <see cref="FromFile(DictSlot,string,CustomDictMode)"/> when constructing a
     /// file-backed specification from strongly typed C# values. Specifications are
-    /// applied with <see cref="DictionaryLib.WithCustomDicts"/>; construction and
-    /// parsing do not load dictionary files.
+    /// applied in place by <see cref="DictionaryLib.WithCustomDicts"/> or to a private
+    /// dictionary copy when supplied to an <see cref="Opencc"/> constructor. Files are
+    /// loaded when a specification is applied.
     /// </remarks>
     public sealed class CustomDictSpec
     {
@@ -42,7 +43,8 @@ namespace OpenccNetLib
         /// <summary>
         /// Optional custom dictionary file paths.
         /// Files are applied in array order.
-        /// Later files overwrite earlier duplicate keys.
+        /// Later files overwrite earlier duplicate keys. Relative paths are resolved against
+        /// <see cref="System.AppContext.BaseDirectory"/> when applied.
         /// </summary>
         public string[] Paths { get; set; }
 
@@ -50,7 +52,8 @@ namespace OpenccNetLib
         /// Optional in-memory custom dictionary pairs.
         /// When both <see cref="Paths"/> and <see cref="Pairs"/> are provided,
         /// file entries are applied first, then pairs are applied last.
-        /// Therefore, pairs overwrite duplicate keys from files.
+        /// Pairs overwrite duplicate keys from files. For post-load application, null or empty
+        /// keys are skipped and null values are stored as empty strings.
         /// </summary>
         public IDictionary<string, string> Pairs { get; set; }
 
@@ -73,7 +76,7 @@ namespace OpenccNetLib
         /// <param name="path">The dictionary file path. The file is not opened or checked here.</param>
         /// <returns>A custom dictionary specification for <paramref name="path"/>.</returns>
         /// <exception cref="System.ArgumentException">
-        /// The slot or mode is unsupported, or <paramref name="path"/> is empty.
+        /// The slot or mode is unsupported, or <paramref name="path"/> is null, empty, or whitespace.
         /// </exception>
         public static CustomDictSpec FromFile(DictSlot slot, string path, CustomDictMode mode)
         {
@@ -106,9 +109,8 @@ namespace OpenccNetLib
         /// <param name="value">The textual specification to parse.</param>
         /// <returns>The parsed custom dictionary specification.</returns>
         /// <exception cref="System.ArgumentException">
-        /// <paramref name="value"/> is null or malformed; contains a numeric,
-        /// unknown slot; contains an unsupported mode; or has an empty
-        /// path.
+        /// <paramref name="value"/> is null, blank, or malformed, or specifies a
+        /// numeric or unsupported slot, an unsupported mode, or a blank path.
         /// </exception>
         public static CustomDictSpec Parse(string value)
         {

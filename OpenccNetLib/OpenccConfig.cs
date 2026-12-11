@@ -117,23 +117,27 @@ namespace OpenccNetLib
         Hk2Tp = 19,
 
         /// <summary>
-        /// Simplified Chinese → Small Seal Script.
+        /// Simplified Chinese → Small Seal Script. Canonical name <c>s2seal</c>.
         /// </summary>
+        /// <remarks>Converts Simplified Chinese to Traditional Chinese before applying the Small Seal Script mappings. See <see cref="Opencc.S2Seal(string,bool)"/>.</remarks>
         S2Seal = 20,
 
         /// <summary>
-        /// Traditional Chinese → Small Seal Script.
+        /// Traditional Chinese → Small Seal Script. Canonical name <c>t2seal</c>.
         /// </summary>
+        /// <remarks>Applies <see cref="DictSlot.SealVariants"/> followed by <see cref="DictSlot.SealCharactersRev"/>. See <see cref="Opencc.T2Seal(string,bool)"/>.</remarks>
         T2Seal = 21,
 
         /// <summary>
-        /// Small Seal Script → Simplified Chinese.
+        /// Small Seal Script → Simplified Chinese. Canonical name <c>seal2s</c>.
         /// </summary>
+        /// <remarks>Applies the Small Seal Script reverse mappings before the Traditional-to-Simplified conversion. See <see cref="Opencc.Seal2S(string,bool)"/>.</remarks>
         Seal2S = 22,
 
         /// <summary>
-        /// Small Seal Script → Traditional Chinese.
+        /// Small Seal Script → Traditional Chinese. Canonical name <c>seal2t</c>.
         /// </summary>
+        /// <remarks>Applies <see cref="DictSlot.SealCharacters"/> followed by <see cref="DictSlot.SealVariantsRev"/>. See <see cref="Opencc.Seal2T(string,bool)"/>.</remarks>
         Seal2T = 23
     }
 

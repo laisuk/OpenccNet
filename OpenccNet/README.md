@@ -1,6 +1,8 @@
 ﻿# OpenccNet CLI
 
-**OpenccNet** is a fast, Unicode-aware, OpenCC-powered document converter. It supports conversion of plain text and Office-style structured formats (e.g., `.docx`, `.xlsx`, `.pptx`, `.odt`, `.epub`) from Simplified to Traditional Chinese and vice versa.
+**OpenccNet** is a fast, Unicode-aware, OpenCC-powered document converter. It supports conversion of plain text and
+Office-style structured formats (e.g., `.docx`, `.xlsx`, `.pptx`, `.odt`, `.epub`) from Simplified to Traditional
+Chinese and vice versa.
 
 ## 🚀 Features
 

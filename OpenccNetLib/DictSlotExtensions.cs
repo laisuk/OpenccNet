@@ -72,7 +72,7 @@ namespace OpenccNetLib
         /// <param name="slot">The active dictionary slot.</param>
         /// <returns>The canonical slot name.</returns>
         /// <exception cref="ArgumentOutOfRangeException">
-        /// <paramref name="slot"/> is undefined.
+        /// <paramref name="slot"/> is outside the active dictionary slots.
         /// </exception>
         public static string ToCanonicalName(this DictSlot slot)
         {
@@ -88,7 +88,7 @@ namespace OpenccNetLib
         /// <summary>
         /// Strictly parses a canonical dictionary slot name.
         /// </summary>
-        /// <param name="value">The canonical name to parse. Matching is case-insensitive.</param>
+        /// <param name="value">The canonical name to parse. Matching ignores case and surrounding whitespace.</param>
         /// <param name="slot">The parsed active slot when this method returns <c>true</c>.</param>
         /// <returns>
         /// <c>true</c> when <paramref name="value"/> names an active slot; otherwise,
@@ -103,10 +103,10 @@ namespace OpenccNetLib
         /// <summary>
         /// Strictly parses a canonical dictionary slot name.
         /// </summary>
-        /// <param name="value">The canonical name to parse. Matching is case-insensitive.</param>
+        /// <param name="value">The canonical name to parse. Matching ignores case and surrounding whitespace.</param>
         /// <returns>The parsed active dictionary slot.</returns>
         /// <exception cref="ArgumentException">
-        /// <paramref name="value"/> is null, empty, numeric, or unknown.
+        /// <paramref name="value"/> is null, blank, numeric, or unknown.
         /// </exception>
         public static DictSlot Parse(string value)
         {

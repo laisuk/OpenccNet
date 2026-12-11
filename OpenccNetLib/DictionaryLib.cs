@@ -18,6 +18,10 @@ namespace OpenccNetLib
     /// Represents a dictionary with string keys and values plus derived key-length metadata.
     /// Used for efficient word/phrase lookup in OpenCC conversion.
     /// </summary>
+    /// <remarks>
+    /// The length and starter properties are derived from the keys. Editing <see cref="Dict"/>
+    /// directly does not update those properties or refresh existing conversion plans.
+    /// </remarks>
     public class DictWithMaxLength
     {
         /// <summary>
@@ -76,11 +80,11 @@ namespace OpenccNetLib
 
         /// <summary>
         /// Attempts to get the value associated with the specified key.
-        /// Aggressively inlined for performance.
         /// </summary>
         /// <param name="key">The key to locate.</param>
-        /// <param name="value">The value associated with the key, if found.</param>
-        /// <returns>True if the key was found; otherwise, false.</returns>
+        /// <param name="value">The associated value if found, or null if the key is absent.</param>
+        /// <returns><see langword="true"/> if the key was found, otherwise <see langword="false"/>.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="key"/> is null.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool TryGetValue(string key, out string value)
         {
@@ -379,7 +383,10 @@ namespace OpenccNetLib
         /// <remarks>
         /// The dictionary is lazily initialized from a Zstandard-compressed resource
         /// embedded in the OpenccNetLib assembly. It does not require an external dictionary
-        /// file and is safe for concurrent read access from multiple threads.
+        /// file. Treat the shared dictionary and its slots as read-only to allow concurrent reads.
+        /// Loading consumes the compressed resource as a stream and materializes the complete
+        /// dictionary in memory. Bounded early <c>Count</c> hints can reduce allocations from
+        /// dictionary growth. Initialization time can vary independently of allocations.
         /// <para>
         /// To obtain a new, independent dictionary instance (e.g., when reloading from
         /// an external file), use <see cref="FromZstd(string)"/> or other loader methods directly.
@@ -403,7 +410,7 @@ namespace OpenccNetLib
         /// and clears all cached conversion plans.
         /// </para>
         /// <para>
-        /// No new dictionary instance is created or allocated.
+        /// This method returns the shared <see cref="Provider"/>, initializing it on first use.
         /// To explicitly create a separate dictionary instance, use
         /// <see cref="FromZstd(string)"/> or other loader methods.
         /// </para>
@@ -450,13 +457,10 @@ namespace OpenccNetLib
         /// <see cref="DictionaryMaxlength"/> instance.
         /// </returns>
         /// <remarks>
-        /// This filesystem loader is separate from <see cref="Provider"/>, which loads the
-        /// built-in dictionary from an embedded assembly resource. Callers must provide the
-        /// path to an external dictionary file explicitly.
-        /// <para>
-        /// Unlike <see cref="New"/>, this method does not change the active
-        /// global dictionary provider or clear cached conversion plans.
-        /// </para>
+        /// Decompressed JSON is read directly from a stream. The complete dictionary is
+        /// materialized in memory and missing derived lookup metadata is restored.
+        /// The result can be installed as the global provider with <see cref="Opencc.UseCustomDictionary"/>.
+        /// See <see cref="FromJson(string)"/> for how early capacity hints are used.
         /// </remarks>
         /// <exception cref="ArgumentNullException">
         /// Thrown when <paramref name="relativePath"/> is <see langword="null"/>.
@@ -467,6 +471,9 @@ namespace OpenccNetLib
         /// <exception cref="FileNotFoundException">
         /// Thrown when the Zstandard dictionary file does not exist.
         /// </exception>
+        /// <exception cref="JsonException">The decompressed JSON is malformed or incompatible with the dictionary format.</exception>
+        /// <exception cref="InvalidOperationException">The JSON root is <c>null</c>.</exception>
+        /// <exception cref="UnauthorizedAccessException">Access to the file is denied when opening it.</exception>
         public static DictionaryMaxlength FromZstd(string relativePath)
         {
             if (relativePath == null)
@@ -532,17 +539,17 @@ namespace OpenccNetLib
         }
 
         /// <summary>
-        /// Loads a <see cref="DictionaryMaxlength"/> instance from a JSON file.
-        ///
-        /// The JSON payload is deserialized and normalized through
-        /// <see cref="EnsureDerivedMetadata(DictionaryMaxlength)"/> to restore any
-        /// derived lookup metadata required by the hot conversion paths.
-        ///
-        /// This method is intended primarily for debugging, development,
-        /// interoperability, or external dictionary generation workflows.
-        /// Production applications should prefer the default embedded Zstd dictionary
-        /// for best reliability and deployment simplicity.
+        /// Loads an independent <see cref="DictionaryMaxlength"/> from a JSON file.
         /// </summary>
+        /// <remarks>
+        /// Reads JSON from a stream and materializes all dictionary entries in memory.
+        /// Missing derived lookup metadata is restored after deserialization.
+        /// <para>
+        /// A usable, bounded <c>Count</c> before <c>Dict</c> can pre-size a slot and
+        /// reduce allocations from growth. With a late, missing, or unusable hint, the
+        /// dictionary grows normally. A capacity hint does not guarantee faster initialization.
+        /// </para>
+        /// </remarks>
         /// <param name="relativePath">
         /// Relative path under <see cref="AppContext.BaseDirectory"/> or an absolute
         /// path to the JSON dictionary file.
@@ -553,17 +560,19 @@ namespace OpenccNetLib
         /// <see cref="DictionaryMaxlength"/> instance.
         /// </returns>
         /// <exception cref="ArgumentException">
-        /// Thrown when <paramref name="relativePath"/> is null or empty.
+        /// Thrown when <paramref name="relativePath"/> is null, empty, or whitespace.
         /// </exception>
         /// <exception cref="FileNotFoundException">
-        /// Thrown when the JSON dictionary file does not exist.
+        /// The path fails the file-existence check.
         /// </exception>
         /// <exception cref="JsonException">
-        /// Thrown when the JSON payload is invalid or cannot be deserialized.
+        /// The JSON is malformed or incompatible with the dictionary format.
         /// </exception>
         /// <exception cref="IOException">
-        /// Thrown when the file cannot be opened or read.
+        /// An I/O error occurs while opening or reading the file.
         /// </exception>
+        /// <exception cref="InvalidOperationException">The JSON root is <c>null</c>.</exception>
+        /// <exception cref="UnauthorizedAccessException">Access to the file is denied when opening it.</exception>
         public static DictionaryMaxlength FromJson(
             string relativePath = "dicts/dictionary_maxlength.json")
         {
@@ -719,6 +728,12 @@ namespace OpenccNetLib
         /// <returns>
         /// The deserialized and normalized <see cref="DictionaryMaxlength"/> instance.
         /// </returns>
+        /// <exception cref="ArgumentException"><paramref name="path"/> is null, empty, or whitespace.</exception>
+        /// <exception cref="FileNotFoundException">The path fails the file-existence check.</exception>
+        /// <exception cref="JsonException">The JSON is malformed or incompatible with the dictionary format.</exception>
+        /// <exception cref="InvalidOperationException">The JSON root is <c>null</c>.</exception>
+        /// <exception cref="IOException">An I/O error occurs while opening or reading the file.</exception>
+        /// <exception cref="UnauthorizedAccessException">Access to the file is denied when opening it.</exception>
         public static DictionaryMaxlength DeserializedFromJson(string path)
         {
             return FromJson(path);
@@ -1317,73 +1332,31 @@ namespace OpenccNetLib
         #region Post Load Custom Dictionary
 
         /// <summary>
-        /// Applies post-load custom dictionary modifications to an existing
-        /// <see cref="DictionaryMaxlength"/> instance.
+        /// Applies custom dictionary specifications to a loaded dictionary in place.
         /// </summary>
         /// <remarks>
+        /// Specs are applied in enumeration order. Each spec applies files in array order,
+        /// followed by in-memory pairs. Later entries overwrite duplicate keys.
+        /// <see cref="CustomDictMode.Override"/> replaces the entire target slot.
+        /// Derived lookup metadata is rebuilt for modified slots and missing metadata is restored.
         /// <para>
-        /// This method allows additional custom dictionary files and/or in-memory
-        /// dictionary pairs to be appended to or override specific OpenCC dictionary
-        /// slots after the base dictionary has already been loaded.
-        /// </para>
-        ///
-        /// <para>
-        /// Unlike <see cref="FromDicts"/>, which injects custom dictionaries during
-        /// initial dictionary construction, this method operates on an already-loaded
-        /// dictionary instance from any provider, including:
-        /// </para>
-        ///
-        /// <list type="bullet">
-        /// <item><description>default built-in dictionaries</description></item>
-        /// <item><description>Zstd dictionaries</description></item>
-        /// <item><description>CBOR dictionaries</description></item>
-        /// <item><description>JSON dictionaries</description></item>
-        /// <item><description>pure file-based dictionaries created through <see cref="FromDicts"/></description></item>
-        /// </list>
-        ///
-        /// <para>
-        /// Custom dictionary specifications are applied sequentially in enumeration
-        /// order. Within a single <see cref="CustomDictSpec"/>:
-        /// </para>
-        ///
-        /// <list type="number">
-        /// <item><description>Dictionary files are applied in array order.</description></item>
-        /// <item><description>In-memory pairs are applied after files.</description></item>
-        /// <item><description>Later entries overwrite earlier duplicate keys.</description></item>
-        /// </list>
-        ///
-        /// <para>
-        /// In <see cref="CustomDictMode.Override"/> mode, the final merged result
-        /// replaces the entire target slot.
-        /// </para>
-        ///
-        /// <para>
-        /// The supplied <paramref name="dict"/> instance is modified in place and is
-        /// also returned for convenience.
-        /// </para>
-        /// 
-        /// <para>
-        /// Dictionary metadata such as maximum phrase lengths and starter lookup
-        /// caches are automatically rebuilt after customization.
+        /// Use an independently owned dictionary. The operation can leave earlier changes
+        /// applied if a later source fails. Existing conversion plans are not invalidated.
+        /// To apply specifications to a private copy for a converter, supply them to an
+        /// <see cref="Opencc(OpenccConfig,DictionaryMaxlength,IEnumerable{CustomDictSpec},bool,bool)"/> constructor.
         /// </para>
         /// </remarks>
-        /// <param name="dict">
-        /// Target dictionary instance to customize.
-        /// </param>
+        /// <param name="dict">The dictionary to modify.</param>
         /// <param name="specs">
-        /// Custom dictionary specifications describing which slots to modify
-        /// and how custom entries should be applied.
+        /// The specifications to apply. Null elements are skipped. A null or empty sequence
+        /// only runs the derived-metadata restoration step.
         /// </param>
-        /// <returns>
-        /// The same <see cref="DictionaryMaxlength"/> instance after customization.
-        /// </returns>
-        /// <exception cref="ArgumentNullException">
-        /// <paramref name="dict"/> is <c>null</c>.
-        /// </exception>
+        /// <returns>The supplied dictionary instance after applying the specifications and restoring metadata.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="dict"/> is null.</exception>
         /// <exception cref="ArgumentException">
-        /// A custom dictionary specification is invalid, contains no dictionary
-        /// source, or references an unknown dictionary slot.
+        /// A specification has an inactive slot, has no dictionary source, or contains a blank file path.
         /// </exception>
+        /// <exception cref="FileNotFoundException">A custom dictionary file could not be found.</exception>
         public static DictionaryMaxlength WithCustomDicts(
             DictionaryMaxlength dict,
             IEnumerable<CustomDictSpec> specs)
@@ -2390,8 +2363,9 @@ namespace OpenccNetLib
         /// </summary>
         /// <param name="path">The output file path.</param>
         /// <param name="dictionary">
-        /// Optional preloaded dictionary instance to serialize.
+        /// The dictionary to serialize. If null, loads the default text sources through <see cref="FromDicts"/>.
         /// </param>
+        /// <remarks>The writer materializes the JSON as UTF-8 bytes and compresses them at Zstandard level 19.</remarks>
         public static void SaveJsonCompressed(
             string path,
             DictionaryMaxlength dictionary = null)

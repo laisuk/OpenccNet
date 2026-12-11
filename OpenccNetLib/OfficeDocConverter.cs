@@ -144,9 +144,10 @@ namespace OpenccNetLib
     /// <c>byte[]</c>. No temporary working directory is used by byte-array conversion.
     /// </para>
     /// <para>
-    /// The <c>byte[]</c> APIs are intentionally pure in-memory APIs: the caller supplies
-    /// the complete package bytes and receives a newly allocated converted package.
-    /// They are well suited to web, server, IPC, and other memory-oriented workflows.
+    /// With <c>keepFont</c> enabled, recognized font declarations are masked in supported
+    /// entries and restored in a single pass after text conversion. In XLSX packages,
+    /// font masking is limited to the shared-strings part. EPUB output writes the
+    /// required <c>mimetype</c> entry first and leaves that entry uncompressed.
     /// </para>
     /// <para>
     /// The file-based APIs use a separate streaming file-I/O path. The input package is
@@ -156,8 +157,8 @@ namespace OpenccNetLib
     /// <para>
     /// The rebuilt package is written to a sibling temporary file. After conversion, the
     /// temporary package is validated and then published to the requested output path.
-    /// The complete input or output package is never materialized as a managed
-    /// <c>byte[]</c> during normal file conversion.
+    /// Normal file conversion avoids allocating the complete input or output package as a managed
+    /// <c>byte[]</c>.
     /// </para>
     /// </remarks>
     public static class OfficeDocConverter
@@ -192,7 +193,7 @@ namespace OpenccNetLib
         /// Returns <c>true</c> if the specified format is supported by
         /// <see cref="OfficeDocConverter"/> (<c>docx/xlsx/pptx/odt/ods/odp/epub</c>).
         /// </summary>
-        /// <param name="format">Logical format name (e.g. "docx"). Case-insensitive.</param>
+        /// <param name="format">Format identifier such as <c>docx</c>. Matching ignores case and surrounding whitespace.</param>
         /// <returns>
         /// <see langword="true"/> if <paramref name="format"/> identifies a supported format;
         /// otherwise, <see langword="false"/>. Null, empty, and whitespace-only values return
@@ -232,16 +233,10 @@ namespace OpenccNetLib
         /// text transformation is performed.
         /// </param>
         /// <returns>A newly allocated byte array containing the rebuilt package.</returns>
-        /// <exception cref="ArgumentNullException">
-        /// Thrown when <paramref name="inputBytes"/> or <paramref name="textConverter"/> is null.
-        /// </exception>
-        /// <exception cref="ArgumentException">
-        /// Thrown when <paramref name="inputBytes"/> is empty.
-        /// </exception>
-        /// <exception cref="InvalidOperationException">
-        /// Thrown when the package is invalid, no convertible content is found, or the
-        /// supplied text converter fails.
-        /// </exception>
+        /// <exception cref="ArgumentNullException">A required argument is null (<paramref name="inputBytes"/>, <paramref name="textConverter"/>).</exception>
+        /// <exception cref="ArgumentException">The input byte array is empty.</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="format"/> is an undefined <see cref="OfficeFormat"/> value.</exception>
+        /// <exception cref="InvalidOperationException">The package is invalid, has no convertible content, or package conversion fails.</exception>
         public static byte[] ConvertOfficeBytes(
             byte[] inputBytes,
             OfficeFormat format,
@@ -269,18 +264,13 @@ namespace OpenccNetLib
         /// overload for stronger type safety.
         /// </remarks>
         /// <param name="inputBytes">Raw bytes of the Office or EPUB package.</param>
-        /// <param name="format">Format name such as <c>docx</c>, <c>xlsx</c>, or <c>epub</c>.</param>
+        /// <param name="format">Format identifier such as <c>docx</c> or <c>epub</c>. Matching ignores case and surrounding whitespace.</param>
         /// <param name="textConverter">The text transformation applied to convertible content.</param>
         /// <param name="keepFont">Whether supported font declarations should be preserved.</param>
         /// <returns>A newly allocated byte array containing the rebuilt package.</returns>
-        /// <exception cref="ArgumentNullException">
-        /// Thrown when <paramref name="inputBytes"/>, <paramref name="format"/>, or
-        /// <paramref name="textConverter"/> is null.
-        /// </exception>
-        /// <exception cref="ArgumentException">
-        /// Thrown when the input is empty or <paramref name="format"/> is unsupported.
-        /// </exception>
-        /// <exception cref="InvalidOperationException">Thrown when package conversion fails.</exception>
+        /// <exception cref="ArgumentNullException">A required argument is null (<paramref name="inputBytes"/>, <paramref name="format"/>, <paramref name="textConverter"/>).</exception>
+        /// <exception cref="ArgumentException">The input byte array is empty. The format name is empty, whitespace, or unsupported.</exception>
+        /// <exception cref="InvalidOperationException">The package is invalid, has no convertible content, or package conversion fails.</exception>
         public static byte[] ConvertOfficeBytes(
             byte[] inputBytes,
             string format,
@@ -303,10 +293,9 @@ namespace OpenccNetLib
         /// caller-supplied text transformation.
         /// </summary>
         /// <remarks>
-        /// The underlying package conversion is synchronous and CPU-bound. This method
-        /// schedules that work on the thread pool so UI or request-handling code can
-        /// await it without occupying the calling thread. Cancellation is honored
-        /// before the conversion begins; once conversion is running, it completes normally.
+        /// Package conversion runs synchronously on a thread-pool thread. Cancellation is
+        /// honored before work starts.
+        /// <para>Once work begins, conversion runs to completion or failure. The task reports failures from <see cref="ConvertOfficeBytes(byte[],OfficeFormat,TextConverter,bool)"/> that occur on the worker thread.</para>
         /// </remarks>
         /// <param name="inputBytes">Raw bytes of the Office or EPUB package.</param>
         /// <param name="format">The strongly typed Office or EPUB container format.</param>
@@ -314,6 +303,7 @@ namespace OpenccNetLib
         /// <param name="keepFont">Whether supported font declarations should be preserved.</param>
         /// <param name="cancellationToken">Token used to cancel before conversion starts.</param>
         /// <returns>A task that resolves to the rebuilt package bytes.</returns>
+        /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is canceled when checked before scheduling.</exception>
         public static Task<byte[]> ConvertOfficeBytesAsync(
             byte[] inputBytes,
             OfficeFormat format,
@@ -331,12 +321,16 @@ namespace OpenccNetLib
         /// Asynchronously converts an in-memory Office or EPUB package using a
         /// caller-supplied text transformation and a format name.
         /// </summary>
+        /// <remarks>An invalid format string is rejected before scheduling. Once work begins, conversion runs to completion or failure. The task reports failures from <see cref="ConvertOfficeBytes(byte[],string,TextConverter,bool)"/> that occur on the worker thread.</remarks>
         /// <param name="inputBytes">Raw bytes of the Office or EPUB package.</param>
-        /// <param name="format">Format name such as <c>docx</c>, <c>xlsx</c>, or <c>epub</c>.</param>
+        /// <param name="format">Format identifier such as <c>docx</c> or <c>epub</c>. Matching ignores case and surrounding whitespace.</param>
         /// <param name="textConverter">The text transformation applied to convertible content.</param>
         /// <param name="keepFont">Whether supported font declarations should be preserved.</param>
         /// <param name="cancellationToken">Token used to cancel before conversion starts.</param>
         /// <returns>A task that resolves to the rebuilt package bytes.</returns>
+        /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is canceled when checked before scheduling.</exception>
+        /// <exception cref="ArgumentNullException">A required argument is null (<paramref name="format"/>).</exception>
+        /// <exception cref="ArgumentException"><paramref name="format"/> is empty, whitespace, or unsupported.</exception>
         public static Task<byte[]> ConvertOfficeBytesAsync(
             byte[] inputBytes,
             string format,
@@ -365,8 +359,8 @@ namespace OpenccNetLib
         /// selected text-bearing entries are materialized as strings.
         /// </para>
         /// <para>
-        /// After conversion, the temporary package is validated and atomically published
-        /// to <paramref name="outputPath"/>. Non-target package content is preserved.
+        /// After validation, the temporary package replaces an existing destination or is
+        /// moved to <paramref name="outputPath"/>. Non-target entry payloads are copied.
         /// </para>
         /// </remarks>
         /// <param name="inputPath">Path to the source Office or EPUB package.</param>
@@ -374,11 +368,11 @@ namespace OpenccNetLib
         /// <param name="format">The strongly typed Office or EPUB container format.</param>
         /// <param name="textConverter">The text transformation applied to convertible content.</param>
         /// <param name="keepFont">Whether supported font declarations should be preserved.</param>
-        /// <exception cref="ArgumentNullException">
-        /// Thrown when a required path or <paramref name="textConverter"/> is null.
-        /// </exception>
-        /// <exception cref="FileNotFoundException">Thrown when the input file does not exist.</exception>
-        /// <exception cref="InvalidOperationException">Thrown when package conversion fails.</exception>
+        /// <exception cref="ArgumentNullException">A required argument is null (<paramref name="inputPath"/>, <paramref name="outputPath"/>, <paramref name="textConverter"/>).</exception>
+        /// <exception cref="ArgumentException">A path is empty, whitespace, or invalid.</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="format"/> is an undefined <see cref="OfficeFormat"/> value.</exception>
+        /// <exception cref="FileNotFoundException">The input file fails the file-existence check.</exception>
+        /// <exception cref="InvalidOperationException">The package is invalid, has no convertible content, or package conversion fails.</exception>
         public static void ConvertOfficeFile(
             string inputPath,
             string outputPath,
@@ -406,9 +400,13 @@ namespace OpenccNetLib
         /// </summary>
         /// <param name="inputPath">Path to the source Office or EPUB package.</param>
         /// <param name="outputPath">Path where the rebuilt package will be written.</param>
-        /// <param name="format">Format name such as <c>docx</c>, <c>xlsx</c>, or <c>epub</c>.</param>
+        /// <param name="format">Format identifier such as <c>docx</c> or <c>epub</c>. Matching ignores case and surrounding whitespace.</param>
         /// <param name="textConverter">The text transformation applied to convertible content.</param>
         /// <param name="keepFont">Whether supported font declarations should be preserved.</param>
+        /// <exception cref="ArgumentNullException">A required argument is null (<paramref name="inputPath"/>, <paramref name="outputPath"/>, <paramref name="format"/>, <paramref name="textConverter"/>).</exception>
+        /// <exception cref="ArgumentException">A path is empty, whitespace, or invalid. The format name is empty, whitespace, or unsupported.</exception>
+        /// <exception cref="FileNotFoundException">The input file fails the file-existence check.</exception>
+        /// <exception cref="InvalidOperationException">The package is invalid, has no convertible content, or package conversion fails.</exception>
         public static void ConvertOfficeFile(
             string inputPath,
             string outputPath,
@@ -436,6 +434,7 @@ namespace OpenccNetLib
         /// <remarks>
         /// The synchronous streaming file conversion is executed on a background thread.
         /// Cancellation is honored before that work begins.
+        /// <para>Once work begins, conversion runs to completion or failure. The task reports failures from <see cref="ConvertOfficeFile(string,string,OfficeFormat,TextConverter,bool)"/> that occur on the worker thread.</para>
         /// </remarks>
         /// <param name="inputPath">Path to the source package.</param>
         /// <param name="outputPath">Path where the rebuilt package will be written.</param>
@@ -444,6 +443,7 @@ namespace OpenccNetLib
         /// <param name="keepFont">Whether supported font declarations should be preserved.</param>
         /// <param name="cancellationToken">Token used to cancel before conversion starts.</param>
         /// <returns>A task representing the conversion operation.</returns>
+        /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is canceled when checked before scheduling.</exception>
         public static Task ConvertOfficeFileAsync(
             string inputPath,
             string outputPath,
@@ -462,13 +462,17 @@ namespace OpenccNetLib
         /// Asynchronously converts a filesystem-backed Office or EPUB package using a
         /// caller-supplied text transformation and a format name.
         /// </summary>
+        /// <remarks>An invalid format string is rejected before scheduling. Once work begins, conversion runs to completion or failure. The task reports failures from <see cref="ConvertOfficeFile(string,string,string,TextConverter,bool)"/> that occur on the worker thread.</remarks>
         /// <param name="inputPath">Path to the source package.</param>
         /// <param name="outputPath">Path where the rebuilt package will be written.</param>
-        /// <param name="format">Format name such as <c>docx</c>, <c>xlsx</c>, or <c>epub</c>.</param>
+        /// <param name="format">Format identifier such as <c>docx</c> or <c>epub</c>. Matching ignores case and surrounding whitespace.</param>
         /// <param name="textConverter">The text transformation applied to convertible content.</param>
         /// <param name="keepFont">Whether supported font declarations should be preserved.</param>
         /// <param name="cancellationToken">Token used to cancel before conversion starts.</param>
         /// <returns>A task representing the conversion operation.</returns>
+        /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is canceled when checked before scheduling.</exception>
+        /// <exception cref="ArgumentNullException">A required argument is null (<paramref name="format"/>).</exception>
+        /// <exception cref="ArgumentException"><paramref name="format"/> is empty, whitespace, or unsupported.</exception>
         public static Task ConvertOfficeFileAsync(
             string inputPath,
             string outputPath,
@@ -502,10 +506,14 @@ namespace OpenccNetLib
         /// </remarks>
         /// <param name="inputBytes">Raw bytes of the Office or EPUB package.</param>
         /// <param name="format">The strongly typed Office or EPUB container format.</param>
-        /// <param name="converter">The initialized OpenCC converter.</param>
+        /// <param name="converter">The OpenCC converter whose <see cref="Opencc.Convert(string,bool)"/> method transforms each selected fragment.</param>
         /// <param name="punctuation">Whether OpenCC punctuation conversion is enabled.</param>
         /// <param name="keepFont">Whether supported font declarations should be preserved.</param>
         /// <returns>A newly allocated byte array containing the rebuilt package.</returns>
+        /// <exception cref="ArgumentNullException">A required argument is null (<paramref name="inputBytes"/>, <paramref name="converter"/>).</exception>
+        /// <exception cref="ArgumentException">The input byte array is empty.</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="format"/> is an undefined <see cref="OfficeFormat"/> value.</exception>
+        /// <exception cref="InvalidOperationException">The package is invalid, has no convertible content, or package conversion fails.</exception>
         public static byte[] ConvertOfficeBytes(
             byte[] inputBytes,
             OfficeFormat format,
@@ -530,11 +538,14 @@ namespace OpenccNetLib
         /// format should prefer the <see cref="OfficeFormat"/> overload.
         /// </remarks>
         /// <param name="inputBytes">Raw bytes of the Office or EPUB package.</param>
-        /// <param name="format">Case-insensitive format name.</param>
-        /// <param name="converter">The initialized OpenCC converter.</param>
+        /// <param name="format">Format identifier such as <c>docx</c> or <c>epub</c>. Matching ignores case and surrounding whitespace.</param>
+        /// <param name="converter">The OpenCC converter whose <see cref="Opencc.Convert(string,bool)"/> method transforms each selected fragment.</param>
         /// <param name="punctuation">Whether OpenCC punctuation conversion is enabled.</param>
         /// <param name="keepFont">Whether supported font declarations should be preserved.</param>
         /// <returns>A newly allocated byte array containing the rebuilt package.</returns>
+        /// <exception cref="ArgumentNullException">A required argument is null (<paramref name="inputBytes"/>, <paramref name="format"/>, <paramref name="converter"/>).</exception>
+        /// <exception cref="ArgumentException">The input byte array is empty. The format name is empty, whitespace, or unsupported.</exception>
+        /// <exception cref="InvalidOperationException">The package is invalid, has no convertible content, or package conversion fails.</exception>
         public static byte[] ConvertOfficeBytes(
             byte[] inputBytes,
             string format,
@@ -554,13 +565,16 @@ namespace OpenccNetLib
         /// Asynchronously converts an in-memory Office or EPUB package using an
         /// initialized <see cref="Opencc"/> instance.
         /// </summary>
+        /// <remarks>A null converter is checked before cancellation. Once work begins, conversion runs to completion or failure. The task reports failures from <see cref="ConvertOfficeBytes(byte[],OfficeFormat,Opencc,bool,bool)"/> that occur on the worker thread.</remarks>
         /// <param name="inputBytes">Raw bytes of the Office or EPUB package.</param>
         /// <param name="format">The strongly typed Office or EPUB container format.</param>
-        /// <param name="converter">The initialized OpenCC converter.</param>
+        /// <param name="converter">The OpenCC converter whose <see cref="Opencc.Convert(string,bool)"/> method transforms each selected fragment.</param>
         /// <param name="punctuation">Whether OpenCC punctuation conversion is enabled.</param>
         /// <param name="keepFont">Whether supported font declarations should be preserved.</param>
         /// <param name="cancellationToken">Token used to cancel before conversion starts.</param>
         /// <returns>A task that resolves to the rebuilt package bytes.</returns>
+        /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is canceled when checked before scheduling.</exception>
+        /// <exception cref="ArgumentNullException">A required argument is null (<paramref name="converter"/>).</exception>
         public static Task<byte[]> ConvertOfficeBytesAsync(
             byte[] inputBytes,
             OfficeFormat format,
@@ -582,13 +596,17 @@ namespace OpenccNetLib
         /// Asynchronously converts an in-memory Office or EPUB package using an
         /// initialized <see cref="Opencc"/> instance and a format name.
         /// </summary>
+        /// <remarks>A null converter is checked before cancellation. An invalid format string is rejected before scheduling. Once work begins, conversion runs to completion or failure. The task reports failures from <see cref="ConvertOfficeBytes(byte[],string,Opencc,bool,bool)"/> that occur on the worker thread.</remarks>
         /// <param name="inputBytes">Raw bytes of the Office or EPUB package.</param>
-        /// <param name="format">Case-insensitive format name.</param>
-        /// <param name="converter">The initialized OpenCC converter.</param>
+        /// <param name="format">Format identifier such as <c>docx</c> or <c>epub</c>. Matching ignores case and surrounding whitespace.</param>
+        /// <param name="converter">The OpenCC converter whose <see cref="Opencc.Convert(string,bool)"/> method transforms each selected fragment.</param>
         /// <param name="punctuation">Whether OpenCC punctuation conversion is enabled.</param>
         /// <param name="keepFont">Whether supported font declarations should be preserved.</param>
         /// <param name="cancellationToken">Token used to cancel before conversion starts.</param>
         /// <returns>A task that resolves to the rebuilt package bytes.</returns>
+        /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is canceled when checked before scheduling.</exception>
+        /// <exception cref="ArgumentNullException">A required argument is null (<paramref name="converter"/> or <paramref name="format"/>).</exception>
+        /// <exception cref="ArgumentException"><paramref name="format"/> is empty, whitespace, or unsupported.</exception>
         public static Task<byte[]> ConvertOfficeBytesAsync(
             byte[] inputBytes,
             string format,
@@ -617,9 +635,14 @@ namespace OpenccNetLib
         /// <param name="inputPath">Path to the source Office or EPUB package.</param>
         /// <param name="outputPath">Path where the rebuilt package will be written.</param>
         /// <param name="format">The strongly typed Office or EPUB container format.</param>
-        /// <param name="converter">The initialized OpenCC converter.</param>
+        /// <param name="converter">The OpenCC converter whose <see cref="Opencc.Convert(string,bool)"/> method transforms each selected fragment.</param>
         /// <param name="punctuation">Whether OpenCC punctuation conversion is enabled.</param>
         /// <param name="keepFont">Whether supported font declarations should be preserved.</param>
+        /// <exception cref="ArgumentNullException">A required argument is null (<paramref name="inputPath"/>, <paramref name="outputPath"/>, <paramref name="converter"/>).</exception>
+        /// <exception cref="ArgumentException">A path is empty, whitespace, or invalid.</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="format"/> is an undefined <see cref="OfficeFormat"/> value.</exception>
+        /// <exception cref="FileNotFoundException">The input file fails the file-existence check.</exception>
+        /// <exception cref="InvalidOperationException">The package is invalid, has no convertible content, or package conversion fails.</exception>
         public static void ConvertOfficeFile(
             string inputPath,
             string outputPath,
@@ -643,10 +666,14 @@ namespace OpenccNetLib
         /// </summary>
         /// <param name="inputPath">Path to the source Office or EPUB package.</param>
         /// <param name="outputPath">Path where the rebuilt package will be written.</param>
-        /// <param name="format">Case-insensitive format name.</param>
-        /// <param name="converter">The initialized OpenCC converter.</param>
+        /// <param name="format">Format identifier such as <c>docx</c> or <c>epub</c>. Matching ignores case and surrounding whitespace.</param>
+        /// <param name="converter">The OpenCC converter whose <see cref="Opencc.Convert(string,bool)"/> method transforms each selected fragment.</param>
         /// <param name="punctuation">Whether OpenCC punctuation conversion is enabled.</param>
         /// <param name="keepFont">Whether supported font declarations should be preserved.</param>
+        /// <exception cref="ArgumentNullException">A required argument is null (<paramref name="inputPath"/>, <paramref name="outputPath"/>, <paramref name="format"/>, <paramref name="converter"/>).</exception>
+        /// <exception cref="ArgumentException">A path is empty, whitespace, or invalid. The format name is empty, whitespace, or unsupported.</exception>
+        /// <exception cref="FileNotFoundException">The input file fails the file-existence check.</exception>
+        /// <exception cref="InvalidOperationException">The package is invalid, has no convertible content, or package conversion fails.</exception>
         public static void ConvertOfficeFile(
             string inputPath,
             string outputPath,
@@ -668,14 +695,17 @@ namespace OpenccNetLib
         /// Asynchronously converts a filesystem-backed Office or EPUB package using an
         /// initialized <see cref="Opencc"/> instance.
         /// </summary>
+        /// <remarks>A null converter is checked before cancellation. Once work begins, conversion runs to completion or failure. The task reports failures from <see cref="ConvertOfficeFile(string,string,OfficeFormat,Opencc,bool,bool)"/> that occur on the worker thread.</remarks>
         /// <param name="inputPath">Path to the source package.</param>
         /// <param name="outputPath">Path where the rebuilt package will be written.</param>
         /// <param name="format">The strongly typed Office or EPUB container format.</param>
-        /// <param name="converter">The initialized OpenCC converter.</param>
+        /// <param name="converter">The OpenCC converter whose <see cref="Opencc.Convert(string,bool)"/> method transforms each selected fragment.</param>
         /// <param name="punctuation">Whether OpenCC punctuation conversion is enabled.</param>
         /// <param name="keepFont">Whether supported font declarations should be preserved.</param>
         /// <param name="cancellationToken">Token used to cancel before conversion starts.</param>
         /// <returns>A task representing the conversion operation.</returns>
+        /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is canceled when checked before scheduling.</exception>
+        /// <exception cref="ArgumentNullException">A required argument is null (<paramref name="converter"/>).</exception>
         public static Task ConvertOfficeFileAsync(
             string inputPath,
             string outputPath,
@@ -699,14 +729,18 @@ namespace OpenccNetLib
         /// Asynchronously converts a filesystem-backed Office or EPUB package using an
         /// initialized <see cref="Opencc"/> instance and a format name.
         /// </summary>
+        /// <remarks>A null converter is checked before cancellation. An invalid format string is rejected before scheduling. Once work begins, conversion runs to completion or failure. The task reports failures from <see cref="ConvertOfficeFile(string,string,string,Opencc,bool,bool)"/> that occur on the worker thread.</remarks>
         /// <param name="inputPath">Path to the source package.</param>
         /// <param name="outputPath">Path where the rebuilt package will be written.</param>
-        /// <param name="format">Case-insensitive format name.</param>
-        /// <param name="converter">The initialized OpenCC converter.</param>
+        /// <param name="format">Format identifier such as <c>docx</c> or <c>epub</c>. Matching ignores case and surrounding whitespace.</param>
+        /// <param name="converter">The OpenCC converter whose <see cref="Opencc.Convert(string,bool)"/> method transforms each selected fragment.</param>
         /// <param name="punctuation">Whether OpenCC punctuation conversion is enabled.</param>
         /// <param name="keepFont">Whether supported font declarations should be preserved.</param>
         /// <param name="cancellationToken">Token used to cancel before conversion starts.</param>
         /// <returns>A task representing the conversion operation.</returns>
+        /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> is canceled when checked before scheduling.</exception>
+        /// <exception cref="ArgumentNullException">A required argument is null (<paramref name="converter"/> or <paramref name="format"/>).</exception>
+        /// <exception cref="ArgumentException"><paramref name="format"/> is empty, whitespace, or unsupported.</exception>
         public static Task ConvertOfficeFileAsync(
             string inputPath,
             string outputPath,

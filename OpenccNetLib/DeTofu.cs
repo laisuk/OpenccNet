@@ -199,8 +199,8 @@ namespace OpenccNetLib
         /// <see cref="DeTofuMap.Builtin(DeTofuLevel)"/>.
         /// </para>
         /// <para>
-        /// The method is non-destructive: characters without a fallback mapping are preserved
-        /// unchanged, even when they belong to an enabled CJK extension block.
+        /// Characters without a fallback mapping are preserved, including unmapped characters in
+        /// enabled extension blocks. An undefined <paramref name="level"/> selects an empty map.
         /// </para>
         /// </remarks>
         /// <param name="input">The input text. A <see langword="null"/> value is treated as empty text.</param>
@@ -441,6 +441,8 @@ namespace OpenccNetLib
     /// <see cref="DeTofuMap"/> is useful when callers want to build a fallback table once
     /// and reuse it across many strings, or layer application-specific fallback data on top
     /// of the built-in mappings from the embedded <c>CharactersTofu.txt</c> resource.
+    /// Customization methods modify the current map. Finish customization before sharing it
+    /// for concurrent conversion.
     /// </para>
     /// <para>
     /// Custom files and custom pairs are applied after the built-in mappings. Later mappings
@@ -474,7 +476,7 @@ namespace OpenccNetLib
         /// <see cref="DeTofuLevel.ExtI"/> includes mapped Extension I entries only.
         /// </remarks>
         /// <param name="level">The threshold-based DeTofu extension level.</param>
-        /// <returns>A reusable fallback map initialized with built-in mappings.</returns>
+        /// <returns>An independent map initialized with the selected built-in mappings, or an empty map for an undefined level.</returns>
         public static DeTofuMap Builtin(DeTofuLevel level)
         {
             return new DeTofuMap(
@@ -505,8 +507,9 @@ namespace OpenccNetLib
         /// <exception cref="ArgumentNullException">
         /// <paramref name="path"/> is <see langword="null"/>.
         /// </exception>
+        /// <exception cref="ArgumentException">The path is empty or invalid.</exception>
         /// <exception cref="IOException">
-        /// The file cannot be read.
+        /// The file could not be opened or read.
         /// </exception>
         /// <exception cref="UnauthorizedAccessException">
         /// The caller does not have permission to read the file.
@@ -530,8 +533,8 @@ namespace OpenccNetLib
         /// </para>
         /// <para>
         /// Only the first Unicode scalar value from each key and value is used. Empty or
-        /// <see langword="null"/> keys and values are ignored. Unlike file entries, direct
-        /// pairs do not carry an extension column, so they are always added to the map.
+        /// <see langword="null"/> keys and values are ignored. Direct pairs are applied
+        /// regardless of the extension threshold.
         /// </para>
         /// </remarks>
         /// <param name="pairs">Fallback pairs where the key is the tofu-risk character and the value is its fallback.</param>

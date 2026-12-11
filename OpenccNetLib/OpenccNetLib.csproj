@@ -29,10 +29,10 @@
             - Added four customizable Small Seal Script dictionary slots. Pre-1.8 text directories can omit all four new files. Partial sets fail validation.
             - Updated bundled conversion dictionaries and Unicode compatibility mappings.
             - Reduced JSON, Zstandard JSON, and CBOR dictionary sizes by omitting eligible starter maps and rebuilding them on load. Existing artifacts remain readable. Use 1.8.0 or later to read newly generated slim artifacts.
-            - Regenerated the bundled JSON and Zstandard dictionaries with each slot's existing Count written before Dict. Streaming readers use a bounded early count to pre-size dictionaries. Files with a late or missing count still load with normal growth. The JSON schema, Zstandard level 19, and frame content size are preserved.
-            - In the .NET 9 x64 embedded-load benchmark, pre-sizing eliminated 13 st_phrases resizes and reduced managed allocations by 28% and retained managed memory by 10%. Median cold initialization increased from 146 ms to 150 ms.
+            - Regenerated the bundled JSON and Zstandard dictionaries with each slot's existing Count written before Dict. Stream deserialization materializes the complete dictionary. A usable, bounded early count can reduce allocation and resizing. Files with a late, missing, or unusable count load with normal growth. The JSON schema, Zstandard level 19, and frame content size are preserved.
+            - In the .NET 9 x64 embedded-load benchmark, pre-sizing eliminated 13 st_phrases resizes and reduced managed allocations by 28% and retained managed memory by 10%. Median cold initialization increased from 146 ms to 150 ms in that benchmark. Pre-sizing does not guarantee faster initialization.
             - Made font placeholder restoration single-pass for Office and EPUB conversions.
-            - Corrected IntelliSense documentation for Small Seal Script conversion directions and conversion diagnostics.
+            - Clarified IntelliSense documentation for Small Seal Script, frozen converters, custom dictionary ownership, dictionary loading, and Office and EPUB conversion.
             - Updated System.Formats.Cbor to 8.0.2 to address GHSA-vmv3-wvjp-wqpj.
         </PackageReleaseNotes>
 

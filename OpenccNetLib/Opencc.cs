@@ -428,6 +428,7 @@ namespace OpenccNetLib
         /// When enabled, complete IDS expressions such as <c>⿰氵漢</c> are emitted unchanged,
         /// while surrounding normal text is still converted.
         /// </remarks>
+        /// <exception cref="InvalidOperationException">This instance is frozen.</exception>
         public void SetPreserveIds(bool preserveIds)
         {
             IsPreserveIds = preserveIds;
@@ -458,6 +459,7 @@ namespace OpenccNetLib
         /// When an invalid value is assigned, the configuration falls back to <c>"s2t"</c>
         /// and an error message is recorded internally.
         /// </remarks>
+        /// <exception cref="InvalidOperationException">A value is assigned to this property on a frozen instance.</exception>
         public string Config
         {
             get => ConfigIdToString(_configId);
@@ -482,6 +484,7 @@ namespace OpenccNetLib
         /// If the provided value is invalid or unrecognized, the configuration
         /// falls back to <c>"s2t"</c> and an error message is recorded internally.
         /// </remarks>
+        /// <exception cref="InvalidOperationException">This instance is frozen.</exception>
         public void SetConfig(string config)
         {
             ThrowIfFrozen();
@@ -500,6 +503,7 @@ namespace OpenccNetLib
         /// If an invalid enum value is provided (for example, a value created by casting an integer),
         /// the configuration falls back to <c>"s2t"</c> and an error message is recorded internally.
         /// </remarks>
+        /// <exception cref="InvalidOperationException">This instance is frozen.</exception>
         public void SetConfig(OpenccConfig configEnum)
         {
             ThrowIfFrozen();
@@ -731,7 +735,8 @@ namespace OpenccNetLib
         /// </remarks>
         /// <param name="customDictionary">
         /// The custom <see cref="DictionaryMaxlength"/> instance to use for  
-        /// future conversion plan construction.  
+        /// future conversion plan construction. The provider uses this object by reference.
+        /// Treat it and its slots as read-only while converters use them.
         /// </param>
         /// <exception cref="ArgumentNullException">
         /// Thrown when <paramref name="customDictionary"/> is <see langword="null"/>.
@@ -778,7 +783,7 @@ namespace OpenccNetLib
         /// Leaves the default lazy dictionary untouched. Subsequent conversions build plans
         /// from the loaded custom dictionary.
         /// </remarks>
-        /// <param name="dictionaryRelativePath">The path to the dictionary file(s).</param>
+        /// <param name="dictionaryRelativePath">The text dictionary directory. Null, empty, and whitespace values are ignored.</param>
         public static void UseDictionaryFromPath(string dictionaryRelativePath)
         {
             if (string.IsNullOrWhiteSpace(dictionaryRelativePath)) return;
@@ -795,10 +800,11 @@ namespace OpenccNetLib
         /// Leaves the default lazy dictionary untouched. Subsequent conversions build plans
         /// from the parsed custom dictionary.
         /// </remarks>
-        /// <param name="jsonString">The JSON string representing the dictionary.</param>
+        /// <param name="jsonString">The JSON dictionary payload. Null, empty, and whitespace values are ignored.</param>
         /// <exception cref="InvalidOperationException">
-        /// Thrown when the JSON payload does not deserialize into a valid dictionary.
+        /// The JSON payload deserializes to a null dictionary.
         /// </exception>
+        /// <exception cref="System.Text.Json.JsonException">The JSON is malformed or incompatible with the dictionary format.</exception>
         public static void UseDictionaryFromJsonString(string jsonString)
         {
             if (string.IsNullOrWhiteSpace(jsonString)) return;
@@ -815,15 +821,25 @@ namespace OpenccNetLib
         /// <summary>
         /// Initializes an <see cref="Opencc"/> instance from a configuration name and optional dictionary customization.
         /// </summary>
-        /// <param name="config">The conversion configuration name (for example, <c>"s2t"</c>).</param>
+        /// <param name="config">A configuration name such as <c>s2t</c>. Invalid names select <c>s2t</c> and record a diagnostic.</param>
         /// <param name="customBase">The base dictionary, or <see langword="null"/> to choose the base automatically.</param>
         /// <param name="customDictSpecs">Specifications applied in enumeration order after choosing the base, or <see langword="null"/> for none.</param>
         /// <param name="isPreserveIds">Whether to preserve complete Unicode IDS expressions.</param>
         /// <param name="isFrozen">Whether the instance configuration and IDS setting are immutable.</param>
         /// <remarks>
-        /// The effective dictionary is <c>customBase ?? automaticBase</c>, followed by <paramref name="customDictSpecs"/> when supplied.
-        /// Mutable instances choose the active global provider; frozen instances choose <see cref="DictionaryLib.Provider"/>.
-        /// The ordinary mutable <c>(null, null)</c> case shares <see cref="ConversionPlanCache.Current"/> without a private cache.
+        /// Without an explicit base, a frozen instance uses <see cref="DictionaryLib.Provider"/>,
+        /// and a mutable instance with specifications captures the active global dictionary.
+        /// A mutable instance with neither a base nor specifications follows subsequent global provider changes.
+        /// <para>
+        /// A non-empty sequence of specifications is applied once during construction to a deep copy
+        /// of the base. Null elements are skipped. With no sequence or an empty sequence, an
+        /// instance-owned cache uses its base by reference. Treat any dictionary used by reference
+        /// as read-only for the lifetime of its use by converters.
+        /// </para>
+        /// <para>
+        /// Frozen instances have fixed configuration and IDS settings and use an instance-owned
+        /// cache. Conversion can still record diagnostics through <see cref="GetLastError"/>.
+        /// </para>
         /// </remarks>
         public Opencc(
             string config = null,
@@ -841,15 +857,25 @@ namespace OpenccNetLib
         /// <summary>
         /// Initializes an <see cref="Opencc"/> instance from a typed configuration and optional dictionary customization.
         /// </summary>
-        /// <param name="config">The conversion configuration.</param>
+        /// <param name="config">The conversion configuration. Undefined values select <c>s2t</c> without recording a diagnostic.</param>
         /// <param name="customBase">The base dictionary, or <see langword="null"/> to choose the base automatically.</param>
         /// <param name="customDictSpecs">Specifications applied in enumeration order after choosing the base, or <see langword="null"/> for none.</param>
         /// <param name="isPreserveIds">Whether to preserve complete Unicode IDS expressions.</param>
         /// <param name="isFrozen">Whether the instance configuration and IDS setting are immutable.</param>
         /// <remarks>
-        /// The effective dictionary is <c>customBase ?? automaticBase</c>, followed by <paramref name="customDictSpecs"/> when supplied.
-        /// Mutable instances choose the active global provider; frozen instances choose <see cref="DictionaryLib.Provider"/>.
-        /// The ordinary mutable <c>(null, null)</c> case shares <see cref="ConversionPlanCache.Current"/> without a private cache.
+        /// Without an explicit base, a frozen instance uses <see cref="DictionaryLib.Provider"/>,
+        /// and a mutable instance with specifications captures the active global dictionary.
+        /// A mutable instance with neither a base nor specifications follows subsequent global provider changes.
+        /// <para>
+        /// A non-empty sequence of specifications is applied once during construction to a deep copy
+        /// of the base. Null elements are skipped. With no sequence or an empty sequence, an
+        /// instance-owned cache uses its base by reference. Treat any dictionary used by reference
+        /// as read-only for the lifetime of its use by converters.
+        /// </para>
+        /// <para>
+        /// Frozen instances have fixed configuration and IDS settings and use an instance-owned
+        /// cache. Conversion can still record diagnostics through <see cref="GetLastError"/>.
+        /// </para>
         /// </remarks>
         public Opencc(
             OpenccConfig config,
@@ -889,9 +915,9 @@ namespace OpenccNetLib
         /// specifications while preserving this instance's configuration and IDS setting.
         /// </summary>
         /// <remarks>
-        /// The source instance and all global dictionary/provider state remain unchanged.
-        /// The returned instance retains and applies the supplied specifications across
-        /// subsequent configuration changes and owns its own conversion-plan cache.
+        /// The new instance is mutable and takes its base from the active global provider.
+        /// A non-empty sequence is applied to a copy of that base during construction.
+        /// The resulting dictionary and private plan cache are used across subsequent configuration changes.
         /// </remarks>
         /// <param name="customDictSpecs">
         /// Custom dictionary specifications to attach to the new instance.
@@ -2028,9 +2054,10 @@ namespace OpenccNetLib
         /// </summary>
         /// <param name="inputText">The input text.</param>
         /// <param name="punctuation">Whether to apply Traditional-style punctuation conversion.</param>
-        /// <returns>The converted text.</returns>
+        /// <returns>The converted text, or an empty string for null or empty input.</returns>
         /// <remarks>
-        /// Uses <see cref="OpenccConfig.S2Seal"/> with this instance's dictionary and IDS settings.
+        /// Uses <see cref="OpenccConfig.S2Seal"/> regardless of <see cref="Config"/>, with this
+        /// instance's dictionary and IDS settings. Dictionary or conversion failures propagate to the caller.
         /// </remarks>
         public string S2Seal(string inputText, bool punctuation = false)
             => ConvertWithPlan(inputText, OpenccConfig.S2Seal, punctuation);
@@ -2040,9 +2067,10 @@ namespace OpenccNetLib
         /// </summary>
         /// <param name="inputText">The input text.</param>
         /// <param name="punctuation">Whether to apply Traditional-style punctuation conversion.</param>
-        /// <returns>The converted text.</returns>
+        /// <returns>The converted text, or an empty string for null or empty input.</returns>
         /// <remarks>
-        /// Uses <see cref="OpenccConfig.T2Seal"/> with this instance's dictionary and IDS settings.
+        /// Uses <see cref="OpenccConfig.T2Seal"/> regardless of <see cref="Config"/>, with this
+        /// instance's dictionary and IDS settings. Dictionary or conversion failures propagate to the caller.
         /// </remarks>
         public string T2Seal(string inputText, bool punctuation = false)
             => ConvertWithPlan(inputText, OpenccConfig.T2Seal, punctuation);
@@ -2052,9 +2080,10 @@ namespace OpenccNetLib
         /// </summary>
         /// <param name="inputText">The input text.</param>
         /// <param name="punctuation">Whether to apply Simplified-style punctuation conversion.</param>
-        /// <returns>The converted text.</returns>
+        /// <returns>The converted text, or an empty string for null or empty input.</returns>
         /// <remarks>
-        /// Uses <see cref="OpenccConfig.Seal2S"/> with this instance's dictionary and IDS settings.
+        /// Uses <see cref="OpenccConfig.Seal2S"/> regardless of <see cref="Config"/>, with this
+        /// instance's dictionary and IDS settings. Dictionary or conversion failures propagate to the caller.
         /// </remarks>
         public string Seal2S(string inputText, bool punctuation = false)
             => ConvertWithPlan(inputText, OpenccConfig.Seal2S, punctuation);
@@ -2064,9 +2093,10 @@ namespace OpenccNetLib
         /// </summary>
         /// <param name="inputText">The input text.</param>
         /// <param name="punctuation">Whether to apply Traditional-style punctuation conversion.</param>
-        /// <returns>The converted text.</returns>
+        /// <returns>The converted text, or an empty string for null or empty input.</returns>
         /// <remarks>
-        /// Uses <see cref="OpenccConfig.Seal2T"/> with this instance's dictionary and IDS settings.
+        /// Uses <see cref="OpenccConfig.Seal2T"/> regardless of <see cref="Config"/>, with this
+        /// instance's dictionary and IDS settings. Dictionary or conversion failures propagate to the caller.
         /// </remarks>
         public string Seal2T(string inputText, bool punctuation = false)
             => ConvertWithPlan(inputText, OpenccConfig.Seal2T, punctuation);
@@ -2081,7 +2111,9 @@ namespace OpenccNetLib
         /// If conversion throws, returns the diagnostic also available through <see cref="GetLastError"/>.
         /// </returns>
         /// <remarks>
-        /// Assigning an invalid configuration selects <c>s2t</c> and records a diagnostic.
+        /// Null or empty input records a diagnostic. A successful conversion can leave a previous
+        /// diagnostic in place. The direction-specific methods, such as <see cref="S2Seal"/>,
+        /// propagate conversion exceptions.
         /// </remarks>
         public string Convert(string inputText, bool punctuation = false)
         {
@@ -2162,7 +2194,8 @@ namespace OpenccNetLib
         /// Converts Simplified Chinese characters to Traditional Chinese (single character only).
         /// </summary>
         /// <param name="inputText">The input text.</param>
-        /// <returns>The converted text.</returns>
+        /// <returns>The converted text, or an empty string for null or empty input.</returns>
+        /// <remarks>Uses the built-in Simplified-to-Traditional character dictionary.</remarks>
         public static string St(string inputText)
         {
             var dictRefs = new[] { Dictionary.st_characters };
@@ -2174,7 +2207,8 @@ namespace OpenccNetLib
         /// Converts Traditional Chinese characters to Simplified Chinese (single character only).
         /// </summary>
         /// <param name="inputText">The input text.</param>
-        /// <returns>The converted text.</returns>
+        /// <returns>The converted text, or an empty string for null or empty input.</returns>
+        /// <remarks>Uses the built-in Traditional-to-Simplified character dictionary.</remarks>
         public static string Ts(string inputText)
         {
             var dictRefs = new[] { Dictionary.ts_characters };
@@ -2183,11 +2217,17 @@ namespace OpenccNetLib
         }
 
         /// <summary>
-        /// Checks if the input text is Simplified, Traditional, or neither.
-        /// Returns 1 if Traditional, 2 if Simplified, 0 otherwise.
+        /// Estimates whether a sample of the input contains Traditional or Simplified Chinese.
         /// </summary>
         /// <param name="inputText">The input text to check.</param>
-        /// <returns>1 for Traditional, 2 for Simplified, 0 for neither.</returns>
+        /// <returns>
+        /// 1 if the built-in Traditional-to-Simplified character mapping changes the sample,
+        /// 2 if only the reverse mapping changes it, or 0 if neither changes it or there is no sample.
+        /// </returns>
+        /// <remarks>
+        /// The scan takes up to 500 UTF-16 code units without splitting a surrogate pair at the
+        /// boundary. After filtering, it checks up to the first 100 text elements.
+        /// </remarks>
         public static int ZhoCheck(string inputText)
         {
             if (string.IsNullOrEmpty(inputText)) return 0;

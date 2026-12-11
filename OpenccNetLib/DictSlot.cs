@@ -85,21 +85,25 @@ namespace OpenccNetLib
         /// <summary>
         /// Small Seal Script to regular-script transcription mappings.
         /// </summary>
+        /// <remarks>Runs before <see cref="SealVariantsRev"/> in <see cref="OpenccConfig.Seal2T"/>.</remarks>
         SealCharacters = 23,
 
         /// <summary>
         /// Regular-script transcription to Small Seal Script mappings.
         /// </summary>
+        /// <remarks>Runs after <see cref="SealVariants"/> in <see cref="OpenccConfig.T2Seal"/>.</remarks>
         SealCharactersRev = 24,
 
         /// <summary>
         /// Modern Chinese to regular-script transcription mappings for Small Seal Script conversion.
         /// </summary>
+        /// <remarks>Runs before <see cref="SealCharactersRev"/> in <see cref="OpenccConfig.T2Seal"/>.</remarks>
         SealVariants = 25,
 
         /// <summary>
         /// Regular-script transcription to modern Chinese variant mappings.
         /// </summary>
+        /// <remarks>Runs after <see cref="SealCharacters"/> in <see cref="OpenccConfig.Seal2T"/>.</remarks>
         SealVariantsRev = 26,
     }
 
