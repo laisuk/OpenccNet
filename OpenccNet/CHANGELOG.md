@@ -7,7 +7,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[1.8.0 - Unreleased]
+## [1.8.0] - 2026-12-11
 
 ### Added
 
@@ -25,7 +25,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[1.7.0] - 2026-09-18
+## [1.7.0] - 2026-09-18
 
 ### Added
 
@@ -58,7 +58,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[1.6.2] - 2026-08-15
+## [1.6.2] - 2026-08-15
 
 ### Changed
 
@@ -84,7 +84,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[1.6.1] - 2026-07-15
+## [1.6.1] - 2026-07-15
 
 ### Add
 
@@ -102,7 +102,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[1.6.0] - 2026-06-18
+## [1.6.0] - 2026-06-18
 
 ### Added
 
@@ -133,7 +133,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[1.5.1] - 2026-05-25
+## [1.5.1] - 2026-05-25
 
 ### Changed
 
@@ -149,7 +149,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[1.5.0] - 2026-05-07
+## [1.5.0] - 2026-05-07
 
 ### Changed
 
@@ -157,7 +157,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[1.4.2] - 2026-04-08
+## [1.4.2] - 2026-04-08
 
 ### Changed
 
@@ -172,7 +172,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[1.4.1] - 2026-01-25
+## [1.4.1] - 2026-01-25
 
 ### Changed
 
@@ -181,7 +181,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[1.4.0] - 2025-12-16
+## [1.4.0] - 2025-12-16
 
 ### Added
 
@@ -219,7 +219,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[1.3.1] - 2025-11-01
+## [1.3.1] - 2025-11-01
 
 ### Changed
 
@@ -227,7 +227,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[1.3.0] - 2025-10-20
+## [1.3.0] - 2025-10-20
 
 ### Changed
 
@@ -235,7 +235,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[1.2.0] - 2025-10-01
+## [1.2.0] - 2025-10-01
 
 ### Changed
 
@@ -243,7 +243,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[1.1.0] - 2025-08-18
+## [1.1.0] - 2025-08-18
 
 ### Changed
 
@@ -251,7 +251,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[1.0.3] - 2025-07-29
+## [1.0.3] - 2025-07-29
 
 ### Added
 
@@ -261,7 +261,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[1.0.2] – 2025-07-10
+## [1.0.2] – 2025-07-10
 
 ### Added
 
@@ -279,7 +279,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[1.0.1] – 2025-06-16
+## [1.0.1] – 2025-06-16
 
 ### Added
 
