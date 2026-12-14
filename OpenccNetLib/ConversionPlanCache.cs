@@ -191,6 +191,8 @@ namespace OpenccNetLib
         /// </remarks>
         private readonly Func<DictionaryMaxlength> _dictionaryProvider;
 
+        private Lazy<SecondScalarGate> _stPhraseGate;
+
         // Primary cache: (config, punct) -> DictRefs (rounds include unions)
         private readonly ConcurrentDictionary<PlanKey, DictRefs> _planCache = new();
 
@@ -281,7 +283,11 @@ namespace OpenccNetLib
         internal ConversionPlanCache(Func<DictionaryMaxlength> dictionaryProvider)
         {
             _dictionaryProvider = dictionaryProvider ?? throw new ArgumentNullException(nameof(dictionaryProvider));
+            _stPhraseGate = CreateStPhraseGate();
         }
+
+        private Lazy<SecondScalarGate> CreateStPhraseGate() =>
+            new(() => SecondScalarGate.Build(_dictionaryProvider().st_phrases?.Dict));
 
         /// <summary>
         /// Initializes an independent conversion-plan cache from a base dictionary and
@@ -422,6 +428,7 @@ namespace OpenccNetLib
         /// <summary>Clear all plan and union caches (e.g., after hot-reloading dictionaries).</summary>
         internal void Clear()
         {
+            Volatile.Write(ref _stPhraseGate, CreateStPhraseGate());
             _planCache.Clear();
             _unionCacheByKey.Clear();
             _dictArrayCacheByKey.Clear();
@@ -826,7 +833,10 @@ namespace OpenccNetLib
             if (_unionCacheByKey.TryGetValue(key, out var existing))
                 return existing;
 
-            var built = StarterUnion.Build(dicts);
+            var gate = key is UnionKey.S2T or UnionKey.S2TPunct
+                ? Volatile.Read(ref _stPhraseGate).Value
+                : null;
+            var built = StarterUnion.Build(dicts, gate);
             // Uses the TValue overload; avoids a valueFactory lambda entirely.
             return _unionCacheByKey.GetOrAdd(key, built);
         }

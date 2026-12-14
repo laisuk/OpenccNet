@@ -24,6 +24,8 @@ namespace OpenccNetLib
         /// </summary>
         public int GlobalCap { get; private set; }
 
+        internal SecondScalarGate StPhraseGate { get; private set; }
+
         /// <summary>
         /// Lookup table for UTF-16 high surrogates (U+D800–U+DBFF).
         /// </summary>
@@ -190,10 +192,19 @@ namespace OpenccNetLib
         /// Falls back to legacy key-scan if StarterLenMask is absent.
         /// </summary>
         /// <param name="dictionaries">The dictionaries whose starter metadata is combined.</param>
+        /// <param name="stPhraseGate">The optional prefix filter for the first dictionary.</param>
         /// <returns>
         /// A union containing the combined maximum, minimum, and allowed key lengths for each starter.
         /// </returns>
-        public static StarterUnion Build(IReadOnlyList<DictWithMaxLength> dictionaries)
+        public static StarterUnion Build(IReadOnlyList<DictWithMaxLength> dictionaries,
+            SecondScalarGate stPhraseGate = null)
+        {
+            var union = BuildLengthUnion(dictionaries);
+            union.StPhraseGate = stPhraseGate;
+            return union;
+        }
+
+        private static StarterUnion BuildLengthUnion(IReadOnlyList<DictWithMaxLength> dictionaries)
         {
             // If at least one dict has StarterLenMask populated, use the fast union path.
             for (var i = 0; i < dictionaries.Count; i++)

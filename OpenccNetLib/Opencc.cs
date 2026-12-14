@@ -1366,6 +1366,11 @@ namespace OpenccNetLib
                 return;
             }
 
+            var phraseGate = union.StPhraseGate;
+            if (phraseGate != null &&
+                (dictionaries.Length == 0 || !phraseGate.Describes(dictionaries[0]?.Dict)))
+                phraseGate = null;
+
             var i = 0;
 #if !NET9_0_OR_GREATER
             var keyBuffer = ArrayPool<char>.Shared.Rent(Math.Max(1, union.GlobalCap));
@@ -1438,6 +1443,7 @@ namespace OpenccNetLib
 
                     string bestMatch = null;
                     var bestLen = 0;
+                    bool? prefixAllowed = null;
 
 #if !NET9_0_OR_GREATER
                     textSpan.Slice(i, tryMax).CopyTo(keyBuffer);
@@ -1457,6 +1463,10 @@ namespace OpenccNetLib
                         {
                             var d = dictionaries[di];
                             if (!d.SupportsLength(len)) continue;
+
+                            if (di == 0 && phraseGate != null && len > step &&
+                                !(prefixAllowed ??= phraseGate.Allows(textSpan, i, c0, c1, step)))
+                                continue;
 
 #if NET9_0_OR_GREATER
                             if (!d.TryGetValue(textSpan.Slice(i, len), out var repl)) continue;
