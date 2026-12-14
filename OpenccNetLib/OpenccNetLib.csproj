@@ -4,7 +4,7 @@
 
         <!-- Package Information for NuGet -->
         <PackageId>OpenccNetLib</PackageId>
-        <Version>1.8.0</Version>
+        <Version>1.8.1</Version>
         <Authors>laisuk</Authors>
         <Description>
             OpenCC .NET library for Chinese text conversion between Traditional and Simplified Chinese.
@@ -24,20 +24,18 @@
         <!-- <NoWarn>$(NoWarn);1591</NoWarn>-->
         <Title>OpenccNet Library</Title>
 
-        <PackageReleaseNotes>OpenccNetLib v1.8.0
-            - Added Small Seal Script conversion via s2seal, t2seal, seal2s, and seal2t, with direct Opencc methods and optional punctuation conversion.
-            - Added four customizable Small Seal Script dictionary slots. Pre-1.8 text directories can omit all four new files. Partial sets fail validation.
-            - Updated bundled conversion dictionaries and Unicode compatibility mappings.
-            - Reduced JSON, Zstandard JSON, and CBOR dictionary sizes by omitting eligible starter maps and rebuilding them on load. Existing artifacts remain readable. Use 1.8.0 or later to read newly generated slim artifacts.
-            - Regenerated the bundled JSON and Zstandard dictionaries with each slot's existing Count written before Dict. Stream deserialization materializes the complete dictionary. A usable, bounded early count can reduce allocation and resizing. Files with a late, missing, or unusable count load with normal growth. The JSON schema, Zstandard level 19, and frame content size are preserved.
-            - In the .NET 9 x64 embedded-load benchmark, pre-sizing eliminated 13 st_phrases resizes and reduced managed allocations by 28% and retained managed memory by 10%. Median cold initialization increased from 146 ms to 150 ms in that benchmark. Pre-sizing does not guarantee faster initialization.
-            - Made font placeholder restoration single-pass for Office and EPUB conversions.
-            - Clarified IntelliSense documentation for Small Seal Script, frozen converters, custom dictionary ownership, dictionary loading, and Office and EPUB conversion.
-            - Updated System.Formats.Cbor to 8.0.2 to address GHSA-vmv3-wvjp-wqpj.
+        <PackageReleaseNotes>OpenccNetLib v1.8.1
+            - Added a lazy second-scalar prefix filter for STPhrases to reduce unnecessary dictionary lookups.
+            - Improved S2T-family conversion performance, reducing latency by 13–22% on tested literary text.
+            - Reduced managed allocations by approximately 21 MiB per million UTF-16 code units on the legacy string lookup path.
+            - Preserved surrogate-pair safety, longest-match semantics, dictionary priority, and custom dictionary compatibility.
+            - Shared the lightweight 128 KiB filter across punctuation variants.
+            - Verified byte-for-byte output parity and passed all 279 tests on both .NET 8 and .NET 10.
+            - No public API or dictionary format changes.
         </PackageReleaseNotes>
 
-        <AssemblyVersion>1.8.0.0</AssemblyVersion>
-        <FileVersion>1.8.0.0</FileVersion>
+        <AssemblyVersion>1.8.1.0</AssemblyVersion>
+        <FileVersion>1.8.1.0</FileVersion>
         <PackageIcon>icon.png</PackageIcon>
     </PropertyGroup>
 
