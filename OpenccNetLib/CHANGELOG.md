@@ -12,6 +12,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 - Reduce unnecessary `STPhrases` lookups with a lazy 128 KiB second-scalar prefix filter shared by the punctuation variants of the Simplified-to-Traditional conversion round. See the [experiment report](../dev-docs/second-scalar-gate-experiment.md).
 
+### Changed
+
+- Updated dictionary data.
+- Updated curated Unicode Compatibility mapping table.
+
 ---
 
 ## [1.8.0] - 2026-12-11
