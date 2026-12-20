@@ -10,12 +10,26 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Performance
 
-- Reduce unnecessary `STPhrases` lookups with a lazy 128 KiB second-scalar prefix filter shared by the punctuation variants of the Simplified-to-Traditional conversion round. See the [experiment report](../dev-docs/second-scalar-gate-experiment.md).
+- Reduce unnecessary `STPhrases` lookups with a lazy 128 KiB second-scalar prefix filter shared by the punctuation
+  variants of the Simplified-to-Traditional conversion round. See
+  the [experiment report](../dev-docs/second-scalar-gate-experiment.md).
 
 ### Changed
 
 - Updated dictionary data.
 - Updated curated Unicode Compatibility mapping table.
+- Enforce the single-scalar key contract for custom dictionary append and override operations in all 14 character,
+  punctuation, and character-variant slots, including Small Seal Script slots.
+- Accept supplementary-plane scalar keys and preserve existing replacement-length rules, phrase-slot behavior,
+  and dictionary precedence.
+- Reject invalid custom keys with `ArgumentException` before applying the update batch or rebuilding metadata.
+  Validation runs during dictionary ingestion, with zero additional work during conversion.
+
+### Tests
+
+- Added regression coverage for append and override operations, supplementary-plane keys, invalid scalar keys,
+  all designated slots, and dictionary and metadata preservation after rejected updates.
+- Passed all 286 tests on both .NET 8 and .NET 10.
 
 ---
 

@@ -1008,8 +1008,8 @@ namespace OpenccNetLib
         /// Appends custom dictionary entries into an existing OpenCC dictionary slot.
         ///
         /// <para>
-        /// Custom entries are loaded through the centralized dictionary loader and
-        /// merged into the target slot using "late-comer wins" behavior, meaning
+        /// Validated custom entries are merged into the target slot using
+        /// "late-comer wins" behavior, meaning
         /// appended entries override earlier mappings with the same key.
         /// </para>
         ///
@@ -1032,21 +1032,14 @@ namespace OpenccNetLib
         /// <param name="slot">
         /// OpenCC dictionary slot name.
         /// </param>
-        /// <param name="path">
-        /// Path to the custom dictionary text file.
-        /// </param>
+        /// <param name="extra">Validated custom dictionary entries.</param>
         /// <exception cref="ArgumentException">
         /// The specified slot name is not a supported OpenCC dictionary slot.
         /// </exception>
-        /// <exception cref="FileNotFoundException">
-        /// The specified custom dictionary file could not be found.
-        /// </exception>
-        private static void AppendSlot(DictionaryMaxlength d, DictSlot slot, string path)
+        private static void AppendSlot(DictionaryMaxlength d, DictSlot slot, Dictionary<string, string> extra)
         {
             var target = GetSlot(d, slot);
-            var extra = LoadFile(path);
-
-            foreach (var kv in extra.Dict)
+            foreach (var kv in extra)
                 target.Dict[kv.Key] = kv.Value; // late-comer wins
 
             RebuildDictionaryMetadata(target);
@@ -1151,7 +1144,8 @@ namespace OpenccNetLib
         /// One or more required dictionary files could not be found.
         /// </exception>
         /// <exception cref="ArgumentException">
-        /// An unknown custom dictionary slot was provided.
+        /// An unknown custom dictionary slot was provided or a key violates the
+        /// single-scalar slot contract.
         /// </exception>
         public static DictionaryMaxlength FromDicts(
             string relativeBaseDir = "dicts",
@@ -1160,6 +1154,8 @@ namespace OpenccNetLib
         {
             var baseDir = ResolveUserPath(relativeBaseDir);
 
+            var overrideEntries = ReadCustomFiles(overrides);
+            var appendEntries = ReadCustomFiles(appends);
             var instance = new DictionaryMaxlength();
 
             var hasSealFiles = File.Exists(Path.Combine(baseDir, SlotFiles[DictSlot.SealCharacters]))
@@ -1176,30 +1172,14 @@ namespace OpenccNetLib
                 var file = SlotFiles[slot];
                 var path = Path.Combine(baseDir, file);
 
-                SetSlot(instance, slot, LoadFile(path));
+                SetSlot(instance, slot, CreateSlot(ReadFile(path, slot)));
             }
 
-            if (overrides != null)
-            {
-                foreach (var kv in overrides)
-                {
-                    if (!kv.Key.IsActive())
-                        throw new ArgumentException("Unknown dictionary slot: " + kv.Key);
+            foreach (var kv in overrideEntries)
+                SetSlot(instance, kv.Key, CreateSlot(kv.Value));
 
-                    SetSlot(instance, kv.Key, LoadFile(ResolveUserPath(kv.Value)));
-                }
-            }
-
-            if (appends == null)
-                return EnsureDerivedMetadata(instance);
-
-            foreach (var kv in appends)
-            {
-                if (!kv.Key.IsActive())
-                    throw new ArgumentException("Unknown dictionary slot: " + kv.Key);
-
-                AppendSlot(instance, kv.Key, ResolveUserPath(kv.Value));
-            }
+            foreach (var kv in appendEntries)
+                AppendSlot(instance, kv.Key, kv.Value);
 
             return EnsureDerivedMetadata(instance);
         }
@@ -1213,20 +1193,14 @@ namespace OpenccNetLib
         /// keys use late-comer wins behavior.
         /// </summary>
         /// <param name="path">The path to the dictionary text file.</param>
-        /// <returns>
-        /// A <see cref="DictWithMaxLength"/> instance with loaded data and rebuilt
-        /// length/starter metadata.
-        /// </returns>
+        /// <param name="slot">The target dictionary slot.</param>
+        /// <returns>Validated dictionary entries.</returns>
         /// <exception cref="FileNotFoundException">
         /// Thrown when the dictionary text file does not exist.
         /// </exception>
-        private static DictWithMaxLength LoadFile(string path)
+        private static Dictionary<string, string> ReadFile(string path, DictSlot slot)
         {
             var dict = new Dictionary<string, string>(StringComparer.Ordinal);
-            var maxLength = 0; // start at 0 so empty dict stays 0
-            var minLength = int.MaxValue;
-            var lengthMask = 0UL;
-            HashSet<int> longLengths = null;
 
             if (!File.Exists(path)) throw new FileNotFoundException($"Dictionary file not found: {path}");
 
@@ -1275,56 +1249,53 @@ namespace OpenccNetLib
 
                 var valueSpan = valueFullSpan.Slice(0, valueEnd);
 
-                // Only add if both key and value are non-empty after trimming
-                if (keySpan.IsEmpty || valueSpan.IsEmpty) continue;
+                if (valueSpan.IsEmpty) continue;
 
-                // Convert ReadOnlySpan<char> to string ONLY when storing in the dictionary
                 var key = keySpan.ToString();
-                var value = valueSpan.ToString();
-                dict[key] = value;
+                ValidateCustomKey(slot, key);
+                if (keySpan.IsEmpty) continue;
 
-                var keyLength = key.Length;
-                if (keyLength == 0) continue;
-
-                if (keyLength > maxLength) maxLength = keyLength;
-                if (keyLength < minLength) minLength = keyLength;
-
-                if (keyLength <= 64)
-                {
-                    lengthMask |= 1UL << (keyLength - 1);
-                }
-                else
-                {
-                    longLengths ??= new HashSet<int>();
-
-                    longLengths.Add(keyLength);
-                }
-                // Optional: Handle lines that do not contain a tab separator if needed
+                dict[key] = valueSpan.ToString();
             }
 
-            if (dict.Count == 0)
+            return dict;
+        }
+
+        private static void ValidateCustomKey(DictSlot slot, string key)
+        {
+            if (!slot.RequiresSingleScalarKey())
+                return;
+
+            if (key != null && ((key.Length == 1 && !char.IsSurrogate(key[0]))
+                                || (key.Length == 2 && char.IsSurrogatePair(key, 0))))
+                return;
+
+            throw new ArgumentException($"Dictionary slot {slot} requires exactly one valid Unicode scalar per key.");
+        }
+
+        private static Dictionary<DictSlot, Dictionary<string, string>> ReadCustomFiles(
+            IDictionary<DictSlot, string> files)
+        {
+            var entries = new Dictionary<DictSlot, Dictionary<string, string>>();
+            if (files == null)
+                return entries;
+
+            foreach (var kv in files)
             {
-                maxLength = 0;
-                minLength = 0;
-                lengthMask = 0UL;
-                longLengths = null;
+                if (!kv.Key.IsActive())
+                    throw new ArgumentException("Unknown dictionary slot: " + kv.Key);
+
+                entries.Add(kv.Key, ReadFile(ResolveUserPath(kv.Value), kv.Key));
             }
-            else if (minLength == int.MaxValue)
-            {
-                minLength = maxLength;
-            }
 
-            var d = new DictWithMaxLength
-            {
-                Dict = dict,
-                MaxLength = maxLength,
-                MinLength = minLength
-            };
+            return entries;
+        }
 
-            d.SetLengthMetadata(lengthMask, longLengths);
-            BuildStarterLenMask(d); // 👈 slot in
-
-            return d;
+        private static DictWithMaxLength CreateSlot(Dictionary<string, string> entries)
+        {
+            var slot = new DictWithMaxLength { Dict = entries };
+            RebuildDictionaryMetadata(slot);
+            return slot;
         }
 
         #endregion // FromDicts
@@ -1340,8 +1311,8 @@ namespace OpenccNetLib
         /// <see cref="CustomDictMode.Override"/> replaces the entire target slot.
         /// Derived lookup metadata is rebuilt for modified slots and missing metadata is restored.
         /// <para>
-        /// Use an independently owned dictionary. The operation can leave earlier changes
-        /// applied if a later source fails. Existing conversion plans are not invalidated.
+        /// Use an independently owned dictionary. All sources are read and validated before
+        /// applying changes. Existing conversion plans are not invalidated.
         /// To apply specifications to a private copy for a converter, supply them to an
         /// <see cref="Opencc(OpenccConfig,DictionaryMaxlength,IEnumerable{CustomDictSpec},bool,bool)"/> constructor.
         /// </para>
@@ -1354,7 +1325,8 @@ namespace OpenccNetLib
         /// <returns>The supplied dictionary instance after applying the specifications and restoring metadata.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="dict"/> is null.</exception>
         /// <exception cref="ArgumentException">
-        /// A specification has an inactive slot, has no dictionary source, or contains a blank file path.
+        /// A specification has an inactive slot, has no dictionary source, contains a blank file path,
+        /// or violates the single-scalar key contract.
         /// </exception>
         /// <exception cref="FileNotFoundException">A custom dictionary file could not be found.</exception>
         public static DictionaryMaxlength WithCustomDicts(
@@ -1367,68 +1339,25 @@ namespace OpenccNetLib
             if (specs == null)
                 return EnsureDerivedMetadata(dict);
 
+            var updates = new List<(DictSlot Slot, CustomDictMode Mode, Dictionary<string, string> Entries)>();
             foreach (var spec in specs)
             {
-                if (spec == null)
-                    continue;
+                if (spec != null)
+                    updates.Add((spec.Slot, spec.Mode, ReadCustomDictSpec(spec)));
+            }
 
-                ApplyCustomDictSpec(dict, spec);
+            foreach (var update in updates)
+            {
+                if (update.Mode == CustomDictMode.Override)
+                    SetSlot(dict, update.Slot, CreateSlot(update.Entries));
+                else
+                    AppendSlot(dict, update.Slot, update.Entries);
             }
 
             return EnsureDerivedMetadata(dict);
         }
 
-        /// <summary>
-        /// Applies a single <see cref="CustomDictSpec"/> to a target
-        /// <see cref="DictionaryMaxlength"/> instance.
-        /// </summary>
-        /// <remarks>
-        /// <para>
-        /// This is the internal core implementation behind
-        /// <see cref="WithCustomDicts"/>.
-        /// </para>
-        ///
-        /// <para>
-        /// Depending on <see cref="CustomDictMode"/>, custom dictionary entries
-        /// are either appended to the existing slot or used to replace the entire
-        /// slot.
-        /// </para>
-        ///
-        /// <para>
-        /// When both dictionary files and in-memory pairs are provided:
-        /// </para>
-        ///
-        /// <list type="number">
-        /// <item><description>Files are loaded and applied in array order.</description></item>
-        /// <item><description>Pairs are applied after files.</description></item>
-        /// <item><description>Later entries overwrite earlier duplicate keys.</description></item>
-        /// </list>
-        ///
-        /// <para>
-        /// In <see cref="CustomDictMode.Override"/> mode, a temporary slot is built,
-        /// fully populated, and then atomically replaces the original slot after
-        /// metadata reconstruction completes.
-        /// </para>
-        ///
-        /// <para>
-        /// Slot metadata such as maximum phrase lengths and starter lookup caches
-        /// are rebuilt automatically before the slot becomes visible to callers.
-        /// </para>
-        /// </remarks>
-        /// <param name="dict">
-        /// Target dictionary instance to modify.
-        /// </param>
-        /// <param name="spec">
-        /// Custom dictionary specification describing the target slot,
-        /// dictionary sources, and merge behavior.
-        /// </param>
-        /// <exception cref="ArgumentException">
-        /// The specification references an unknown slot, contains no dictionary
-        /// source, or contains an invalid dictionary path.
-        /// </exception>
-        private static void ApplyCustomDictSpec(
-            DictionaryMaxlength dict,
-            CustomDictSpec spec)
+        private static Dictionary<string, string> ReadCustomDictSpec(CustomDictSpec spec)
         {
             if (!spec.Slot.IsActive())
                 throw new ArgumentException("Unknown dictionary slot: " + spec.Slot, nameof(spec));
@@ -1441,9 +1370,7 @@ namespace OpenccNetLib
                     "CustomDictSpec must provide at least one dictionary source: Paths or Pairs.",
                     nameof(spec));
 
-            var target = spec.Mode == CustomDictMode.Override
-                ? new DictWithMaxLength { Dict = new Dictionary<string, string>(StringComparer.Ordinal) }
-                : GetSlot(dict, spec.Slot);
+            var entries = new Dictionary<string, string>(StringComparer.Ordinal);
 
             if (hasPaths)
             {
@@ -1452,10 +1379,10 @@ namespace OpenccNetLib
                     if (string.IsNullOrWhiteSpace(path))
                         throw new ArgumentException("Custom dictionary path must not be null or empty.", nameof(spec));
 
-                    var extra = LoadFile(ResolveUserPath(path));
+                    var extra = ReadFile(ResolveUserPath(path), spec.Slot);
 
-                    foreach (var kv in extra.Dict)
-                        target.Dict[kv.Key] = kv.Value;
+                    foreach (var kv in extra)
+                        entries[kv.Key] = kv.Value;
                 }
             }
 
@@ -1463,17 +1390,15 @@ namespace OpenccNetLib
             {
                 foreach (var kv in spec.Pairs)
                 {
+                    ValidateCustomKey(spec.Slot, kv.Key);
                     if (string.IsNullOrEmpty(kv.Key))
                         continue;
 
-                    target.Dict[kv.Key] = kv.Value ?? string.Empty;
+                    entries[kv.Key] = kv.Value ?? string.Empty;
                 }
             }
 
-            RebuildDictionaryMetadata(target);
-
-            if (spec.Mode == CustomDictMode.Override)
-                SetSlot(dict, spec.Slot, target);
+            return entries;
         }
 
         #endregion // Post Load Custom Dictionary

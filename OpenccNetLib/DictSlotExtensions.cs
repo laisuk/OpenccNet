@@ -66,6 +66,17 @@ namespace OpenccNetLib
             return ActiveSlotSet.Contains(slot);
         }
 
+        internal static bool RequiresSingleScalarKey(this DictSlot slot)
+        {
+            return slot is DictSlot.STCharacters or DictSlot.TSCharacters
+                or DictSlot.STPunctuations or DictSlot.TSPunctuations
+                or DictSlot.TWVariants or DictSlot.TWVariantsRev
+                or DictSlot.HKVariants or DictSlot.HKVariantsRev
+                or DictSlot.JPSCharacters or DictSlot.JPSCharactersRev
+                or DictSlot.SealCharacters or DictSlot.SealCharactersRev
+                or DictSlot.SealVariants or DictSlot.SealVariantsRev;
+        }
+
         /// <summary>
         /// Returns the canonical C# enum name for an active dictionary slot.
         /// </summary>

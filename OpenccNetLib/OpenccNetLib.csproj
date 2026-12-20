@@ -28,9 +28,12 @@
             - Added a lazy second-scalar prefix filter for STPhrases to reduce unnecessary dictionary lookups.
             - Improved S2T-family conversion performance, reducing latency by 13–22% on tested literary text.
             - Reduced managed allocations by approximately 21 MiB per million UTF-16 code units on the legacy string lookup path.
-            - Preserved surrogate-pair safety, longest-match semantics, dictionary priority, and custom dictionary compatibility.
+            - Preserved surrogate-pair safety, longest-match semantics, and dictionary priority.
             - Shared the lightweight 128 KiB filter across punctuation variants.
-            - Verified byte-for-byte output parity and passed all 279 tests on both .NET 8 and .NET 10.
+            - Enforced single-scalar custom dictionary keys in all 14 character, punctuation, and character-variant slots.
+            - Supported supplementary-plane keys and preserved existing replacement-length rules and phrase-slot behavior.
+            - Rejected invalid append and override updates before dictionary mutation or metadata rebuilding, with zero conversion hot-path overhead.
+            - Verified byte-for-byte output parity and passed all 286 tests on both .NET 8 and .NET 10.
             - No public API or dictionary format changes.
         </PackageReleaseNotes>
 

@@ -1035,6 +1035,16 @@ win over file entries.
 merged result from that spec. Dictionary metadata and lookup acceleration structures are rebuilt automatically after
 customization.
 
+Single-scalar slots require each custom key to contain exactly one valid Unicode scalar, including supplementary-plane
+characters such as `𠀀` (two UTF-16 code units). This applies to `STCharacters`, `TSCharacters`, `STPunctuations`,
+`TSPunctuations`, `TWVariants`, `TWVariantsRev`, `HKVariants`, `HKVariantsRev`, `JPSCharacters`, `JPSCharactersRev`,
+`SealCharacters`, `SealCharactersRev`, `SealVariants`, and `SealVariantsRev`. Replacement lengths follow the existing
+file and in-memory rules. Phrase slots continue to accept multi-scalar keys.
+
+The contract applies to append and override files in `FromDicts`, as well as files and pairs in `WithCustomDicts`,
+`Opencc` constructors, and `WithCustomDictionary`. Invalid keys throw `ArgumentException` before the custom updates
+are applied or metadata is rebuilt. A rejected `WithCustomDicts` batch leaves the supplied dictionary unchanged.
+
 #### Exact in-memory fallback pairs
 
 Use `CustomDictSpec.Pairs` for small, exact in-memory fallback pairs when an application needs project-local conversion

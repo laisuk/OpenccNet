@@ -52,8 +52,9 @@ namespace OpenccNetLib
         /// Optional in-memory custom dictionary pairs.
         /// When both <see cref="Paths"/> and <see cref="Pairs"/> are provided,
         /// file entries are applied first, then pairs are applied last.
-        /// Pairs overwrite duplicate keys from files. For post-load application, null or empty
-        /// keys are skipped and null values are stored as empty strings.
+        /// Pairs overwrite duplicate keys from files. Character, punctuation, and character
+        /// variant slots require exactly one valid Unicode scalar per key. Phrase slots
+        /// skip null or empty keys. Null values are stored as empty strings.
         /// </summary>
         public IDictionary<string, string> Pairs { get; set; }
 

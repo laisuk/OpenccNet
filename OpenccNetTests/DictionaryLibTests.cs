@@ -660,7 +660,7 @@ public class DictionaryLibTests
         var customPath = Path.Combine(OutputDir, "custom_jps_characters_rev.txt");
         File.WriteAllText(
             customPath,
-            "測試舊字\t測試新字\n",
+            "測\t測試新字\n",
             Encoding.UTF8);
 
         var dict = DictionaryLib.FromDicts(
@@ -669,7 +669,7 @@ public class DictionaryLibTests
                 [DictSlot.JPSCharactersRev] = customPath
             });
 
-        Assert.AreEqual("測試新字", dict.jps_characters_rev.Dict["測試舊字"]);
+        Assert.AreEqual("測試新字", dict.jps_characters_rev.Dict["測"]);
         Assert.IsTrue(dict.jps_characters_rev.StarterLenMask.ContainsKey("測"));
         AssertMetadataValid(dict.jps_characters_rev);
     }
@@ -937,13 +937,13 @@ public class DictionaryLibTests
                     Mode = CustomDictMode.Override,
                     Pairs = new Dictionary<string, string>
                     {
-                        ["測試舊字"] = "測試新字"
+                        ["測"] = "測試新字"
                     }
                 }
             });
 
         Assert.AreEqual(1, dict.jps_characters_rev.Count);
-        Assert.AreEqual("測試新字", dict.jps_characters_rev.Dict["測試舊字"]);
+        Assert.AreEqual("測試新字", dict.jps_characters_rev.Dict["測"]);
         AssertMetadataValid(dict.jps_characters_rev);
     }
 
@@ -1218,7 +1218,7 @@ public class DictionaryLibTests
     {
         var dict = CreateIndependentBuiltInDictionary();
 
-        const string key = "測試Seal專用鍵";
+        const string key = "𠀀";
         const string value = "測試Seal專用值";
 
         DictionaryLib.WithCustomDicts(
