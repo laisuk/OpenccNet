@@ -30,7 +30,7 @@
             - Reduced managed allocations by approximately 21 MiB per million UTF-16 code units on the legacy string lookup path.
             - Preserved surrogate-pair safety, longest-match semantics, and dictionary priority.
             - Shared the lightweight 128 KiB filter across punctuation variants.
-            - Enforced single-scalar custom dictionary keys in all 14 character, punctuation, and character-variant slots.
+            - Enforced single-scalar custom dictionary keys and replacements in all 14 character, punctuation, and character-variant slots.
             - Supported supplementary-plane keys and preserved existing replacement-length rules and phrase-slot behavior.
             - Rejected invalid append and override updates before dictionary mutation or metadata rebuilding, with zero conversion hot-path overhead.
             - Verified byte-for-byte output parity and passed all 286 tests on both .NET 8 and .NET 10.

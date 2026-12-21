@@ -823,7 +823,7 @@ namespace OpenccNetLib
         /// </summary>
         /// <param name="config">A configuration name such as <c>s2t</c>. Invalid names select <c>s2t</c> and record a diagnostic.</param>
         /// <param name="customBase">The base dictionary, or <see langword="null"/> to choose the base automatically.</param>
-        /// <param name="customDictSpecs">Specifications applied in enumeration order after choosing the base, or <see langword="null"/> for none.</param>
+        /// <param name="customDictSpecs">Specifications applied in enumeration order after choosing the base, or <see langword="null"/> for none. Character-only slots require a single valid Unicode scalar in both the key and effective replacement.</param>
         /// <param name="isPreserveIds">Whether to preserve complete Unicode IDS expressions.</param>
         /// <param name="isFrozen">Whether the instance configuration and IDS setting are immutable.</param>
         /// <remarks>
@@ -859,7 +859,7 @@ namespace OpenccNetLib
         /// </summary>
         /// <param name="config">The conversion configuration. Undefined values select <c>s2t</c> without recording a diagnostic.</param>
         /// <param name="customBase">The base dictionary, or <see langword="null"/> to choose the base automatically.</param>
-        /// <param name="customDictSpecs">Specifications applied in enumeration order after choosing the base, or <see langword="null"/> for none.</param>
+        /// <param name="customDictSpecs">Specifications applied in enumeration order after choosing the base, or <see langword="null"/> for none. Character-only slots require a single valid Unicode scalar in both the key and effective replacement.</param>
         /// <param name="isPreserveIds">Whether to preserve complete Unicode IDS expressions.</param>
         /// <param name="isFrozen">Whether the instance configuration and IDS setting are immutable.</param>
         /// <remarks>
@@ -920,7 +920,7 @@ namespace OpenccNetLib
         /// The resulting dictionary and private plan cache are used across subsequent configuration changes.
         /// </remarks>
         /// <param name="customDictSpecs">
-        /// Custom dictionary specifications to attach to the new instance.
+        /// Custom dictionary specifications to attach to the new instance. Character-only slots require a single valid Unicode scalar in both the key and effective replacement.
         /// </param>
         /// <returns>
         /// A new isolated <see cref="Opencc"/> instance with the same configuration and

@@ -44,7 +44,8 @@ namespace OpenccNetLib
         /// Optional custom dictionary file paths.
         /// Files are applied in array order.
         /// Later files overwrite earlier duplicate keys. Relative paths are resolved against
-        /// <see cref="System.AppContext.BaseDirectory"/> when applied.
+        /// <see cref="System.AppContext.BaseDirectory"/> when applied. Character-only slots require one valid Unicode scalar in each key
+        /// and selected first replacement candidate.
         /// </summary>
         public string[] Paths { get; set; }
 
@@ -53,8 +54,8 @@ namespace OpenccNetLib
         /// When both <see cref="Paths"/> and <see cref="Pairs"/> are provided,
         /// file entries are applied first, then pairs are applied last.
         /// Pairs overwrite duplicate keys from files. Character, punctuation, and character
-        /// variant slots require exactly one valid Unicode scalar per key. Phrase slots
-        /// skip null or empty keys. Null values are stored as empty strings.
+        /// variant slots require exactly one valid Unicode scalar in each key and supplied replacement.
+        /// Phrase slots skip null or empty keys and store null values as empty strings.
         /// </summary>
         public IDictionary<string, string> Pairs { get; set; }
 

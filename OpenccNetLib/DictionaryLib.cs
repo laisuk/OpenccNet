@@ -1144,7 +1144,7 @@ namespace OpenccNetLib
         /// One or more required dictionary files could not be found.
         /// </exception>
         /// <exception cref="ArgumentException">
-        /// An unknown custom dictionary slot was provided or a key violates the
+        /// An unknown custom dictionary slot was provided or a key or replacement violates the
         /// single-scalar slot contract.
         /// </exception>
         public static DictionaryMaxlength FromDicts(
@@ -1194,21 +1194,31 @@ namespace OpenccNetLib
         /// </summary>
         /// <param name="path">The path to the dictionary text file.</param>
         /// <param name="slot">The target dictionary slot.</param>
+        /// <param name="isCustom">Whether to enforce the custom replacement contract.</param>
         /// <returns>Validated dictionary entries.</returns>
         /// <exception cref="FileNotFoundException">
         /// Thrown when the dictionary text file does not exist.
         /// </exception>
-        private static Dictionary<string, string> ReadFile(string path, DictSlot slot)
+        private static Dictionary<string, string> ReadFile(string path, DictSlot slot, bool isCustom = false)
         {
             var dict = new Dictionary<string, string>(StringComparer.Ordinal);
 
             if (!File.Exists(path)) throw new FileNotFoundException($"Dictionary file not found: {path}");
 
+            var validateReplacement = isCustom && slot.RequiresSingleScalarKey();
             foreach (var line in File.ReadLines(path))
             {
                 // Match Rust behavior: remove trailing whitespace only.
                 // Leading whitespace is dictionary data and must be preserved.
                 var lineSpan = line.AsSpan().TrimEnd();
+
+                // Retain the separator when trimming erases an empty custom replacement.
+                if (validateReplacement && lineSpan.IndexOf('\t') < 0)
+                {
+                    var separator = line.IndexOf('\t');
+                    if (separator >= 0)
+                        lineSpan = line.AsSpan(0, separator + 1);
+                }
 
                 // Skip empty lines or comment lines
                 if (lineSpan.IsEmpty || lineSpan[0] == '#')
@@ -1249,13 +1259,16 @@ namespace OpenccNetLib
 
                 var valueSpan = valueFullSpan.Slice(0, valueEnd);
 
-                if (valueSpan.IsEmpty) continue;
+                if (valueSpan.IsEmpty && !validateReplacement) continue;
 
                 var key = keySpan.ToString();
+                var value = valueSpan.ToString();
                 ValidateCustomKey(slot, key);
+                if (validateReplacement)
+                    ValidateScalar(slot, value, "replacement");
                 if (keySpan.IsEmpty) continue;
 
-                dict[key] = valueSpan.ToString();
+                dict[key] = value;
             }
 
             return dict;
@@ -1266,11 +1279,16 @@ namespace OpenccNetLib
             if (!slot.RequiresSingleScalarKey())
                 return;
 
-            if (key != null && ((key.Length == 1 && !char.IsSurrogate(key[0]))
-                                || (key.Length == 2 && char.IsSurrogatePair(key, 0))))
+            ValidateScalar(slot, key, "key");
+        }
+
+        private static void ValidateScalar(DictSlot slot, string value, string field)
+        {
+            if (value != null && ((value.Length == 1 && !char.IsSurrogate(value[0]))
+                                  || (value.Length == 2 && char.IsSurrogatePair(value, 0))))
                 return;
 
-            throw new ArgumentException($"Dictionary slot {slot} requires exactly one valid Unicode scalar per key.");
+            throw new ArgumentException($"Dictionary slot {slot} requires exactly one valid Unicode scalar per {field}.");
         }
 
         private static Dictionary<DictSlot, Dictionary<string, string>> ReadCustomFiles(
@@ -1285,7 +1303,7 @@ namespace OpenccNetLib
                 if (!kv.Key.IsActive())
                     throw new ArgumentException("Unknown dictionary slot: " + kv.Key);
 
-                entries.Add(kv.Key, ReadFile(ResolveUserPath(kv.Value), kv.Key));
+                entries.Add(kv.Key, ReadFile(ResolveUserPath(kv.Value), kv.Key, isCustom: true));
             }
 
             return entries;
@@ -1326,7 +1344,7 @@ namespace OpenccNetLib
         /// <exception cref="ArgumentNullException"><paramref name="dict"/> is null.</exception>
         /// <exception cref="ArgumentException">
         /// A specification has an inactive slot, has no dictionary source, contains a blank file path,
-        /// or violates the single-scalar key contract.
+        /// or violates the single-scalar pair contract.
         /// </exception>
         /// <exception cref="FileNotFoundException">A custom dictionary file could not be found.</exception>
         public static DictionaryMaxlength WithCustomDicts(
@@ -1379,7 +1397,7 @@ namespace OpenccNetLib
                     if (string.IsNullOrWhiteSpace(path))
                         throw new ArgumentException("Custom dictionary path must not be null or empty.", nameof(spec));
 
-                    var extra = ReadFile(ResolveUserPath(path), spec.Slot);
+                    var extra = ReadFile(ResolveUserPath(path), spec.Slot, isCustom: true);
 
                     foreach (var kv in extra)
                         entries[kv.Key] = kv.Value;
@@ -1391,6 +1409,8 @@ namespace OpenccNetLib
                 foreach (var kv in spec.Pairs)
                 {
                     ValidateCustomKey(spec.Slot, kv.Key);
+                    if (spec.Slot.RequiresSingleScalarKey())
+                        ValidateScalar(spec.Slot, kv.Value, "replacement");
                     if (string.IsNullOrEmpty(kv.Key))
                         continue;
 

@@ -660,7 +660,7 @@ public class DictionaryLibTests
         var customPath = Path.Combine(OutputDir, "custom_jps_characters_rev.txt");
         File.WriteAllText(
             customPath,
-            "測\t測試新字\n",
+            "測\t験\n",
             Encoding.UTF8);
 
         var dict = DictionaryLib.FromDicts(
@@ -669,7 +669,7 @@ public class DictionaryLibTests
                 [DictSlot.JPSCharactersRev] = customPath
             });
 
-        Assert.AreEqual("測試新字", dict.jps_characters_rev.Dict["測"]);
+        Assert.AreEqual("験", dict.jps_characters_rev.Dict["測"]);
         Assert.IsTrue(dict.jps_characters_rev.StarterLenMask.ContainsKey("測"));
         AssertMetadataValid(dict.jps_characters_rev);
     }
@@ -937,13 +937,13 @@ public class DictionaryLibTests
                     Mode = CustomDictMode.Override,
                     Pairs = new Dictionary<string, string>
                     {
-                        ["測"] = "測試新字"
+                        ["測"] = "験"
                     }
                 }
             });
 
         Assert.AreEqual(1, dict.jps_characters_rev.Count);
-        Assert.AreEqual("測試新字", dict.jps_characters_rev.Dict["測"]);
+        Assert.AreEqual("験", dict.jps_characters_rev.Dict["測"]);
         AssertMetadataValid(dict.jps_characters_rev);
     }
 
@@ -1079,7 +1079,7 @@ public class DictionaryLibTests
             {
                 Slot = DictSlot.JPSCharacters,
                 Mode = CustomDictMode.Override,
-                Pairs = new Dictionary<string, string> { ["惡"] = "不應使用" }
+                Pairs = new Dictionary<string, string> { ["惡"] = "錯" }
             },
             new CustomDictSpec
             {
@@ -1108,7 +1108,7 @@ public class DictionaryLibTests
             {
                 Slot = DictSlot.JPSCharactersRev,
                 Mode = CustomDictMode.Override,
-                Pairs = new Dictionary<string, string> { ["惡"] = "不應使用" }
+                Pairs = new Dictionary<string, string> { ["惡"] = "錯" }
             }
         };
         var opencc = new Opencc("jp2t", customDictSpecs: specs, isFrozen: true);
@@ -1219,7 +1219,7 @@ public class DictionaryLibTests
         var dict = CreateIndependentBuiltInDictionary();
 
         const string key = "𠀀";
-        const string value = "測試Seal專用值";
+        const string value = "𠀁";
 
         DictionaryLib.WithCustomDicts(
             dict,
