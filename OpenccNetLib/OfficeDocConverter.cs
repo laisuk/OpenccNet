@@ -813,22 +813,9 @@ namespace OpenccNetLib
                     inputBytes.Length,
                     writable: false,
                     publiclyVisible: false);
-                using var inputArchive = new ZipArchive(inputStream, ZipArchiveMode.Read, leaveOpen: false);
+                using var inputArchive = new ZipArchive(inputStream, ZipArchiveMode.Read, leaveOpen: true);
                 using var outputStream = new MemoryStream();
-                int convertedCount;
-
-                using (var outputArchive = new ZipArchive(
-                           outputStream,
-                           ZipArchiveMode.Create,
-                           leaveOpen: true))
-                {
-                    convertedCount = ProcessArchive(
-                        inputArchive,
-                        outputArchive,
-                        format,
-                        textConverter,
-                        keepFont);
-                }
+                var convertedCount = WriteArchive(inputArchive, outputStream, format, textConverter, keepFont);
 
                 if (convertedCount == 0)
                 {
@@ -904,6 +891,7 @@ namespace OpenccNetLib
 
             Directory.CreateDirectory(outputDirectory);
 
+            var tempCreated = false;
             var tempPath = Path.Combine(
                 outputDirectory,
                 "." + Path.GetFileName(fullOutputPath) + "." +
@@ -923,27 +911,25 @@ namespace OpenccNetLib
                     using (var inputArchive = new ZipArchive(
                                inputStream,
                                ZipArchiveMode.Read,
-                               leaveOpen: false))
-                    using (var outputStream = new FileStream(
-                               tempPath,
-                               FileMode.CreateNew,
-                               FileAccess.ReadWrite,
-                               FileShare.None))
+                               leaveOpen: true))
                     {
-                        using (var outputArchive = new ZipArchive(
-                                   outputStream,
-                                   ZipArchiveMode.Create,
-                                   leaveOpen: true))
+                        var outputStream = new FileStream(
+                            tempPath,
+                            FileMode.CreateNew,
+                            FileAccess.ReadWrite,
+                            FileShare.None);
+                        tempCreated = true;
+                        var completed = false;
+                        try
                         {
-                            convertedCount = ProcessArchive(
-                                inputArchive,
-                                outputArchive,
-                                format,
-                                textConverter,
-                                keepFont);
+                            convertedCount = WriteArchive(inputArchive, outputStream, format, textConverter, keepFont);
+                            outputStream.Flush(true);
+                            completed = true;
                         }
-
-                        outputStream.Flush(true);
+                        finally
+                        {
+                            DisposeAfterOperation(outputStream, completed);
+                        }
                     }
 
                     if (convertedCount == 0)
@@ -955,7 +941,6 @@ namespace OpenccNetLib
 
                     ValidateZipFile(tempPath);
                     PublishTempFile(tempPath, fullOutputPath);
-                    tempPath = null;
                 }
                 catch (Exception ex) when (!(ex is InvalidOperationException))
                 {
@@ -964,10 +949,46 @@ namespace OpenccNetLib
                         ex);
                 }
             }
+            catch
+            {
+                try
+                {
+                    if (tempCreated) File.Delete(tempPath);
+                }
+                catch
+                {
+                    // Best effort only. Keep the conversion or publication exception.
+                }
+                throw;
+            }
+        }
+
+        internal static int WriteArchive(ZipArchive inputArchive, Stream outputStream,
+            OfficeFormat format, TextConverter textConverter, bool keepFont)
+        {
+            var outputArchive = new ZipArchive(outputStream, ZipArchiveMode.Create, leaveOpen: true);
+            var completed = false;
+            try
+            {
+                var count = ProcessArchive(inputArchive, outputArchive, format, textConverter, keepFont);
+                completed = true;
+                return count;
+            }
             finally
             {
-                if (!string.IsNullOrEmpty(tempPath) && File.Exists(tempPath))
-                    File.Delete(tempPath);
+                DisposeAfterOperation(outputArchive, completed);
+            }
+        }
+
+        private static void DisposeAfterOperation(IDisposable resource, bool completed)
+        {
+            try
+            {
+                resource.Dispose();
+            }
+            catch when (!completed)
+            {
+                // An earlier exception is unwinding. Never retry failed finalization.
             }
         }
 
@@ -1249,9 +1270,8 @@ namespace OpenccNetLib
         /// </summary>
         private static string ReadEntryText(ZipArchiveEntry entry)
         {
-            using var stream = entry.Open();
             using var reader = new StreamReader(
-                stream,
+                entry.Open(),
                 Encoding.UTF8,
                 detectEncodingFromByteOrderMarks: true);
             return reader.ReadToEnd();
@@ -1276,9 +1296,27 @@ namespace OpenccNetLib
                 sourceEntry,
                 compressionLevel);
 
-            using var stream = outputEntry.Open();
-            using var writer = new StreamWriter(stream, Encoding.UTF8);
-            writer.Write(text);
+            var stream = outputEntry.Open();
+            var completed = false;
+            try
+            {
+                var writer = new StreamWriter(stream, Encoding.UTF8, 1024, leaveOpen: true);
+                var written = false;
+                try
+                {
+                    writer.Write(text);
+                    written = true;
+                }
+                finally
+                {
+                    DisposeAfterOperation(writer, written);
+                }
+                completed = true;
+            }
+            finally
+            {
+                DisposeAfterOperation(stream, completed);
+            }
         }
 
         /// <summary>
@@ -1298,8 +1336,17 @@ namespace OpenccNetLib
                 return;
 
             using var input = inputEntry.Open();
-            using var output = outputEntry.Open();
-            input.CopyTo(output);
+            var output = outputEntry.Open();
+            var completed = false;
+            try
+            {
+                input.CopyTo(output);
+                completed = true;
+            }
+            finally
+            {
+                DisposeAfterOperation(output, completed);
+            }
         }
 
         /// <summary>

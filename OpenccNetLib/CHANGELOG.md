@@ -18,16 +18,19 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 - Updated dictionary data.
 - Updated curated Unicode Compatibility mapping table.
-- Enforce the single-scalar key and replacement contract for custom dictionary append and override operations in all 14 character,
+- Enforce the single-scalar key and replacement contract for custom dictionary append and override operations in all 14
+  character,
   punctuation, and character-variant slots, including Small Seal Script slots.
 - Accept supplementary-plane scalars and identity mappings, preserve first-candidate selection, phrase-slot behavior,
   and dictionary precedence.
-- Reject invalid custom keys or replacements with `ArgumentException` before applying the update batch or rebuilding metadata.
+- Reject invalid custom keys or replacements with `ArgumentException` before applying the update batch or rebuilding
+  metadata.
   Validation runs during dictionary ingestion, with zero additional work during conversion.
 
 ### Tests
 
-- Added regression coverage for append and override operations, supplementary-plane keys and replacements, invalid scalar pairs,
+- Added regression coverage for append and override operations, supplementary-plane keys and replacements, invalid
+  scalar pairs,
   all designated slots, and dictionary and metadata preservation after rejected updates.
 - Passed all 286 tests on both .NET 8 and .NET 10.
 
@@ -57,6 +60,15 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - Preserve `DictionaryLib.FromDicts` compatibility with pre-1.8 text dictionary directories. A directory with
   none of the four Small Seal Script files starts with those slots empty. A partial set still fails validation.
 - Correct the IntelliSense documentation for Small Seal Script dictionary directions and conversion diagnostics.
+- Fixed exception masking in Office/EPUB conversion when ZIP
+  finalization or resource cleanup fails after an earlier write
+  failure, preserving the original exception and stack trace.
+- Clarified stream ownership and made temporary-file cleanup
+  best-effort to prevent cleanup failures from masking the
+  original conversion error.
+- Added fault-injection regression tests covering entry write
+  failures, ZIP finalization, resource cleanup, and destination
+  file protection.
 
 ### Security
 
